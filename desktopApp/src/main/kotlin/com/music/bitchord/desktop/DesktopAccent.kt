@@ -11,8 +11,8 @@ import androidx.compose.ui.graphics.luminance
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** The pink the app was drawn in before the accent was a setting, and the one it starts on. */
-internal val DesktopAccentDefault = Color(0xFFFA586A)
+/** SonicDeck's warm coral-magenta accent, and the one the app starts on. */
+internal val DesktopAccentDefault = Color(0xFFFB5474)
 
 /** One colour the accent can be set to. */
 internal class DesktopAccentColour(val key: String, val label: String, val colour: Color)
@@ -37,7 +37,8 @@ internal object DesktopAccentSettings {
     const val SONG = "song"
 
     val colours = listOf(
-        DesktopAccentColour("pink", "Pink", DesktopAccentDefault),
+        DesktopAccentColour("pink", "Coral", DesktopAccentDefault),
+        DesktopAccentColour("phosphor", "Phosphor", Color(0xFF64DD90)),
         DesktopAccentColour("orange", "Orange", Color(0xFFFF9F0A)),
         DesktopAccentColour("yellow", "Yellow", Color(0xFFFFD60A)),
         DesktopAccentColour("green", "Green", Color(0xFF30D158)),

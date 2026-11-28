@@ -1314,7 +1314,7 @@ internal fun appleReleaseFooter(songs: Int, totalMs: Long): String {
 }
 
 /** The gray a release page writes its update line in, whatever its cover looks like. */
-internal val AppleReleaseMeta = Color(0xFFA1A1A6)
+internal val AppleReleaseMeta = SonicDeckColors.Outline
 
 private const val TRACK_REVEAL_MS = 140
 internal val TRACK_ROW_HEIGHT = 54.dp

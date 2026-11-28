@@ -40,13 +40,13 @@ import androidx.compose.ui.unit.dp
 // The look every modal card in the app shares.
 
 /** The card fill. */
-internal val DesktopCardFill = Color(0xFA1A1A1D)
+internal val DesktopCardFill = SonicDeckColors.SurfaceLow
 
 /** A block inside a card — a settings group — lifted just off the fill. */
-internal val DesktopCardInsetFill = Color(0x14FFFFFF)
+internal val DesktopCardInsetFill = SonicDeckColors.SurfaceContainer
 
 /** The hairline that bounds a card, and separates one row from the next. */
-internal val DesktopCardEdge = Color(0x1FFFFFFF)
+internal val DesktopCardEdge = SonicDeckColors.OutlineVariant
 
 /**
  * The DropdownMenu every small desktop menu opens as — the song menu's own card fill and
@@ -67,33 +67,33 @@ internal fun DesktopDropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismissRequest,
             modifier = modifier,
-            shape = RoundedCornerShape(12.dp),
+            shape = SonicDeckShapes.Md,
             containerColor = DesktopCardFill,
-            border = BorderStroke(0.5.dp, DesktopCardEdge),
+            border = BorderStroke(1.dp, DesktopCardEdge),
             content = content,
         )
     }
 }
 
 /** What a row reads at while the pointer is on it. */
-internal val DesktopRowHover = Color(0x1AFFFFFF)
+internal val DesktopRowHover = SonicDeckColors.SurfaceHigh
 
 /** The scrim a modal card sits on. */
-internal val DesktopScrim = Color(0x8C000000)
+internal val DesktopScrim = Color(0x99000000)
 
 /** Card, hairline and all. */
 internal fun Modifier.desktopCard(shape: Shape): Modifier =
-    clip(shape).background(DesktopCardFill).border(0.5.dp, DesktopCardEdge, shape)
+    clip(shape).background(DesktopCardFill).border(1.dp, DesktopCardEdge, shape)
 
 /** A block of rows inside a card. */
 internal fun Modifier.desktopCardInset(shape: Shape): Modifier =
-    clip(shape).background(DesktopCardInsetFill).border(0.5.dp, DesktopCardEdge, shape)
+    clip(shape).background(DesktopCardInsetFill).border(1.dp, DesktopCardEdge, shape)
 
 /** The rule between two rows of a card. A page of Settings has none: its rows are spaced, not ruled. */
 @Composable
 internal fun DesktopCardRule(modifier: Modifier = Modifier) {
     if (LocalDesktopPanelIsPage.current) return
-    HorizontalDivider(modifier, thickness = 0.5.dp, color = DesktopCardEdge)
+    HorizontalDivider(modifier, thickness = 1.dp, color = DesktopCardEdge)
 }
 
 /**
