@@ -54,8 +54,8 @@ internal object DesktopRadioClient {
      * by either is null, since the feed it sits in has no reason to draw a heading with nothing
      * under it.
      */
-    fun playableStations(shelf: HomeShelf): HomeShelf? = shelf
-        .copy(items = shelf.items.filter { item -> station(item) != null && !DesktopRadioVisibility.isHidden(keyOf(item)) })
+    fun playableStations(shelf: HomeShelf, isHidden: (String) -> Boolean = DesktopRadioVisibility::isHidden): HomeShelf? = shelf
+        .copy(items = shelf.items.filter { item -> station(item) != null && !isHidden(keyOf(item)) })
         .takeIf { it.items.isNotEmpty() }
 
     fun resolveStream(station: DesktopRadioStation): Result<DesktopStream> = runCatching {

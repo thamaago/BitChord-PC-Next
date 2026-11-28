@@ -354,10 +354,12 @@ internal object DesktopSpotifyToken {
     @Volatile private var session: Pair<String, String>? = null
 
     /** The listener's `sp_dc` cookie. Nothing here works without it. */
-    fun cookie(): String = DesktopPersistence().string(KEY_SPDC).trim()
+    // DesktopCredentials transparently migrates the legacy preference value into the OS vault,
+    // then clears the plaintext copy once the vault write succeeds (or keeps it session-only).
+    fun cookie(): String = DesktopCredentials.read(KEY_SPDC).trim()
 
     fun setCookie(value: String) {
-        DesktopPersistence().saveString(KEY_SPDC, value.trim())
+        DesktopCredentials.write(KEY_SPDC, value.trim())
         cachedAccessToken = null
         accessTokenExpiresAtMs = 0L
         retryAfterMs = 0L

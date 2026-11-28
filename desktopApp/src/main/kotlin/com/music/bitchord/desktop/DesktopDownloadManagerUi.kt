@@ -30,6 +30,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.music.bitchord.ui.icons.BitChordIcons
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,6 +97,7 @@ internal fun DesktopDownloadManagerDialog(onDismiss: () -> Unit) {
 
 @Composable
 private fun DownloadRow(item: DesktopDownloadItem) {
+    var showDetails by remember(item.song.videoId) { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -147,21 +150,26 @@ private fun DownloadRow(item: DesktopDownloadItem) {
                         )
                     }
                 }
-                is DesktopDownloadState.Failed -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Rounded.ErrorOutline,
-                        contentDescription = null,
-                        tint = DesktopAccent,
-                        modifier = Modifier.size(13.dp),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        state.reason,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = DesktopAccent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                is DesktopDownloadState.Failed -> Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Rounded.ErrorOutline,
+                            contentDescription = null,
+                            tint = DesktopAccent,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            downloadFailureDetails(state.reason),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DesktopAccent,
+                            maxLines = if (showDetails) Int.MAX_VALUE else 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    TextButton(onClick = { showDetails = !showDetails }) {
+                        Text(if (showDetails) DesktopStrings["hide_details", "Hide details"] else DesktopStrings["show_details", "Show details"])
+                    }
                 }
             }
         }
@@ -174,11 +182,4 @@ private fun DownloadRow(item: DesktopDownloadItem) {
             Icon(BitChordIcons.Close, DesktopStrings["cancel", "Cancel"], tint = DesktopSecondary, modifier = Modifier.size(18.dp))
         }
     }
-}
-
-internal fun summary(total: Int, failed: Int, busy: Boolean): String = when {
-    total == 0 -> "Nothing downloading"
-    failed > 0 && !busy -> if (failed == 1) "1 download failed" else "$failed downloads failed"
-    total == 1 -> "1 track"
-    else -> "$total tracks"
 }

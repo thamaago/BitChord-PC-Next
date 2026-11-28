@@ -7,6 +7,7 @@ import com.music.bitchord.data.settings.DownloadQuality
 import com.music.bitchord.data.sources.SourceResolver
 import com.music.bitchord.data.sources.StreamRequest
 import com.music.bitchord.download.DownloadStore
+import com.music.bitchord.download.downloadStorageKey
 import com.music.bitchord.download.SavedSongMetadata
 import com.music.bitchord.download.resolvedDownloadDates
 import com.music.bitchord.download.youtubeDownloadBadge
@@ -120,7 +121,7 @@ class DownloadStoreTest {
     @Test
     fun `the name is artist then title, and carries the extension asked for`() {
         assertEquals(
-            "Arijit Singh - Kesariya.flac",
+            "Arijit Singh - Kesariya [${downloadStorageKey("abc123")}].flac",
             DownloadStore.fileNameFor(song("Kesariya", "Arijit Singh"), "flac"),
         )
     }
@@ -128,12 +129,18 @@ class DownloadStoreTest {
     @Test
     fun `characters a volume or a shell would object to are replaced`() {
         val name = DownloadStore.fileNameFor(song("A/B: C?", "D|E"), "m4a")
-        assertEquals("D E - A B C.m4a", name)
+        assertEquals("D E - A B C [${downloadStorageKey("abc123")}].m4a", name)
     }
 
     @Test
     fun `a row with nothing to name it falls back to the video id`() {
-        assertEquals("xyz789.m4a", DownloadStore.fileNameFor(song("", "", "xyz789"), "m4a"))
+        assertEquals("xyz789 [${downloadStorageKey("xyz789")}].m4a", DownloadStore.fileNameFor(song("", "", "xyz789"), "m4a"))
+    }
+
+    @Test
+    fun `different recordings with the same metadata have different storage names`() {
+        assertFalse(DownloadStore.fileNameFor(song("Same", "Artist", "Aa"), "flac") ==
+            DownloadStore.fileNameFor(song("Same", "Artist", "BB"), "flac"))
     }
 
     // ---- What quality is kept ----------------------------------------------

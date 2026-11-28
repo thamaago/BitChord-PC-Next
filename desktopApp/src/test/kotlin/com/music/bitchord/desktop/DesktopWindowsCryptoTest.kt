@@ -8,7 +8,7 @@ class DesktopWindowsCryptoTest {
 
     @Test
     fun `windows source credentials round trip through current user DPAPI`() {
-        if (!DesktopPlatform.isWindows) return
+        org.junit.Assume.assumeTrue("Windows runtime test", DesktopPlatform.isWindows)
         val plain = "https://addon.example/private-token".toByteArray()
         val sealed = assertNotNull(DesktopWindowsCrypto.protect(plain))
 

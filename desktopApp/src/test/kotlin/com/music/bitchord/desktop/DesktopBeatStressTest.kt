@@ -35,7 +35,7 @@ class DesktopBeatStressTest {
     @Test
     fun `tracking twice in a row reuses the session without crashing`() {
         DesktopAnalysisRuntime.ensureStarted()
-        if (!DesktopAnalysisRuntime.available) return
+        org.junit.Assume.assumeTrue("Native analysis library is unavailable", DesktopAnalysisRuntime.available)
 
         val tracker = BeatTracker(
             modelPath = { DesktopAnalysisRuntime.modelPath(BeatTracker.MODEL_ASSET) },

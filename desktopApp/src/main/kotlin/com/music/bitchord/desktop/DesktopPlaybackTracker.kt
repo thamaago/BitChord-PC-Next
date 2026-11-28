@@ -131,7 +131,7 @@ internal object DesktopPlaybackTracker {
                 open(videoId)
             } catch (failure: CancellationException) {
                 throw failure
-            } catch (failure: Throwable) {
+            } catch (failure: Exception) {
                 DesktopTrackLog.log(
                     "history: registering '$videoId' failed " +
                         "(attempt ${attempt + 1}/$OPEN_ATTEMPTS) — ${failure.message}",

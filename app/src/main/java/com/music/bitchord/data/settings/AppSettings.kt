@@ -812,7 +812,7 @@ object AppSettings {
         equalizerBalance.value = prefs.getFloat(KEY_EQ_BALANCE, 0f).coerceIn(-1f, 1f)
         equalizerBands.value = readEqualizerBands()
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
-        playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
+        playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f).takeIf { it.isFinite() && it > 0f } ?: 1.0f
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "DARK")
         }.getOrDefault(ThemeMode.DARK)
@@ -1163,6 +1163,7 @@ object AppSettings {
     }
 
     fun setPlaybackSpeed(value: Float) {
+        require(value.isFinite() && value > 0f) { "Playback speed must be positive and finite" }
         playbackSpeed.value = value
         prefs.edit().putFloat(KEY_SPEED, value).apply()
     }
@@ -1847,11 +1848,25 @@ object AppSettings {
      */
     fun importPrefs(values: Map<String, Any?>) {
         if (!this::prefs.isInitialized) return
-        val kept = prefs.all.filterKeys { it in SECRETS || it in DEVICE_LOCAL }
-        prefs.edit().apply {
-            clear()
+        writeRestoredPrefs(prefs, values)
+        reload()
+    }
+
+    /** Startup recovery must finish before readAll publishes any settings. */
+    internal fun recoverPrefs(context: Context, values: Map<String, Any?>) {
+        writeRestoredPrefs(context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE), values)
+    }
+
+    private fun writeRestoredPrefs(prefs: SharedPreferences, values: Map<String, Any?>) {
+        values.filterKeys { it !in SECRETS && it !in DEVICE_LOCAL }.forEach { (key, value) ->
+            com.music.bitchord.data.stats.validateBackupPreference(key, value)
+        }
+        val restored = prefs.edit().apply {
+            // Never rewrite another owner's keys from a stale snapshot. Download
+            // workers may update DEVICE_LOCAL while this editor is being prepared.
+            prefs.all.keys.filter { it !in SECRETS && it !in DEVICE_LOCAL }.forEach { remove(it) }
             val incoming = values.filterKeys { it !in SECRETS && it !in DEVICE_LOCAL }
-            (kept + incoming).forEach { (key, value) ->
+            incoming.forEach { (key, value) ->
                 when (value) {
                     is Boolean -> putBoolean(key, value)
                     is Int -> putInt(key, value)
@@ -1862,8 +1877,8 @@ object AppSettings {
                     else -> Unit
                 }
             }
-        }.apply()
-        reload()
+        }.commit()
+        check(restored) { "Could not persist restored settings" }
     }
 
     /**

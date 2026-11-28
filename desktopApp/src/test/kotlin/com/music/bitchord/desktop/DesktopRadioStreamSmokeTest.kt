@@ -28,13 +28,13 @@ class DesktopRadioStreamSmokeTest {
 
     @Test
     fun sixAppleLiveStationsDecodePublicAudio() {
-        if (System.getenv("BITCHORD_RADIO_SMOKE") != "1") return
+        org.junit.Assume.assumeTrue("Set BITCHORD_RADIO_SMOKE=1 to test live decoding", System.getenv("BITCHORD_RADIO_SMOKE") == "1")
         listOf("ra.978194965", "ra.1498155548", "ra.1498157166", "ra.1740613864", "ra.1740613859", "ra.1740614260").forEach(::decode)
     }
 
     @Test
     fun mutedOutputStartsPausesReconnectsAndStops() = runBlocking {
-        if (System.getenv("BITCHORD_RADIO_OUTPUT_SMOKE") != "1") return@runBlocking
+        org.junit.Assume.assumeTrue("Set BITCHORD_RADIO_OUTPUT_SMOKE=1 to test muted hardware output", System.getenv("BITCHORD_RADIO_OUTPUT_SMOKE") == "1")
         val player = DesktopRadioPlayer()
         try {
             player.setVolume(0f)

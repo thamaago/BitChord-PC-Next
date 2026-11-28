@@ -16,9 +16,10 @@ object DesktopLocalMusic {
 
     fun scan(): List<Song> {
         val filterNonMusic = DesktopPersistence().boolean(KEY_FILTER_NON_MUSIC_AUDIO, false)
+        val downloads = downloadedMetadataByPath(DesktopDownloadQueue.saved.value)
         return roots()
             .filter(Files::isDirectory)
-            .flatMap { scanDirectory(it, filterNonMusic) }
+            .flatMap { scanDirectory(it, filterNonMusic, downloads) }
             .distinctBy(Song::localPath)
             .sortedBy { it.title.lowercase() }
     }
@@ -66,13 +67,13 @@ object DesktopLocalMusic {
         chooser.selectedFile?.toPath()
     }.getOrNull()
 
-    private fun scanDirectory(root: Path, filterNonMusic: Boolean): List<Song> = buildList {
+    private fun scanDirectory(root: Path, filterNonMusic: Boolean, downloads: Map<String, Song>): List<Song> = buildList {
         runCatching {
             Files.walk(root, 4).use { files ->
                 files.filter(Files::isRegularFile)
                     .filter { it.extension.lowercase() in supportedExtensions }
                     .filter { !filterNonMusic || isMusic(it) }
-                    .forEach { path -> add(path.toSong()) }
+                    .forEach { path -> add(path.toSong(downloads[path.toAbsolutePath().normalize().toString()])) }
             }
         }
     }
@@ -104,13 +105,17 @@ object DesktopLocalMusic {
 
     internal const val KEY_FILTER_NON_MUSIC_AUDIO = "filter_non_music_audio"
 
-    private fun Path.toSong(): Song {
+    private fun Path.toSong(recorded: Song? = null): Song {
         val absolutePath = toAbsolutePath().normalize()
         val attributes = runCatching {
             Files.readAttributes(absolutePath, BasicFileAttributes::class.java)
         }.getOrNull()
         val modified = attributes?.lastModifiedTime()?.toInstant()
         val added = attributes?.creationTime()?.toInstant() ?: modified ?: Instant.now()
+        if (recorded != null) return recorded.copy(
+            localUri = absolutePath.toUri().toString(), localPath = absolutePath.toString(),
+            localDateAddedSeconds = added.epochSecond, localDateModifiedSeconds = modified?.epochSecond,
+        )
         val identity = absolutePath.toString()
         val parsed = parseFileName(nameWithoutExtension)
         val codec = extension.lowercase(Locale.ROOT).let { value ->

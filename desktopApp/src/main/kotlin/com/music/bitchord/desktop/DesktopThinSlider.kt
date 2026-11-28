@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import com.music.bitchord.ui.player.adjustableRange
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +44,7 @@ internal fun DesktopThinSlider(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     onValueChangeFinished: (() -> Unit)? = null,
+    label: String = "Volume",
     /** Sends a sheen travelling along the bar for as long as it is true. */
     mixing: Boolean = false,
     /**
@@ -56,6 +59,7 @@ internal fun DesktopThinSlider(
     /** Halfway between the two track colours: visible against unplayed, invisible under played. */
     markerColor: Color = Color.White.copy(alpha = 0.5f),
 ) {
+    val reduceMotion by DesktopAppearanceSettings.reduceAnimation.collectAsState()
     var dragging by remember { mutableStateOf(false) }
     val height by animateDpAsState(
         targetValue = if (dragging) activeHeight else idleHeight,
@@ -70,6 +74,7 @@ internal fun DesktopThinSlider(
         modifier = modifier
             // Generous invisible hit target — the visible bar is only ~7dp.
             .height(activeHeight + 22.dp)
+            .adjustableRange(value, onValueChange, onValueChangeFinished, label)
             // One gesture loop for both clicks and drags.
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -129,7 +134,7 @@ internal fun DesktopThinSlider(
         }
         // Composed only while mixing rather than drawn conditionally inside the Canvas above.
         AnimatedVisibility(
-            visible = mixing,
+            visible = mixing && !reduceMotion,
             enter = fadeIn(tween(durationMillis = 420)),
             exit = fadeOut(tween(durationMillis = 520)),
         ) {

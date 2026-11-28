@@ -24,18 +24,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Write local.properties
-        run: |
-          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
-
       - run: chmod +x gradlew
 
       - name: Tests
-        run: ./gradlew :shared:jvmTest :desktopApp:test
+        run: ./gradlew verifyDesktopTarget :shared:jvmTest :sharedUi:jvmTest :desktopApp:test
 
       - name: Build the distributable
-        run: ./gradlew :desktopApp:createDistributable
+        run: ./gradlew :desktopApp:verifyNoPackagedCredentials
 
       - name: The analyser is in the jar
         run: |
@@ -44,13 +39,17 @@ jobs:
           jar tf "$jar" | grep -q 'models/.*\.onnx'
 
       - name: Upload test reports
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: desktop-linux-test-reports
           path: |
             desktopApp/build/reports/tests/
             shared/build/reports/tests/
+            sharedUi/build/reports/tests/
+            desktopApp/build/test-results/**/*.xml
+            shared/build/test-results/**/*.xml
+            sharedUi/build/test-results/**/*.xml
 
   desktop-windows:
     name: Desktop · Windows
@@ -66,20 +65,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Write local.properties
-        shell: bash
-        run: |
-          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
-
       - name: CMake version
         run: cmake --version
 
       - name: Tests
-        run: .\gradlew.bat :shared:jvmTest :desktopApp:test
+        run: .\gradlew.bat verifyDesktopTarget :shared:jvmTest :sharedUi:jvmTest :desktopApp:test
 
       - name: Build the distributable
-        run: .\gradlew.bat :desktopApp:createDistributable
+        run: .\gradlew.bat :desktopApp:verifyNoPackagedCredentials
 
       - name: The analyser is in the jar
         shell: bash
@@ -91,13 +84,17 @@ jobs:
           jar tf "$jar" | grep -q 'native/bitchord_smtc.dll'
 
       - name: Upload test reports
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: desktop-windows-test-reports
           path: |
             desktopApp/build/reports/tests/
             shared/build/reports/tests/
+            sharedUi/build/reports/tests/
+            desktopApp/build/test-results/**/*.xml
+            shared/build/test-results/**/*.xml
+            sharedUi/build/test-results/**/*.xml
 
   desktop-macos:
     name: Desktop · macOS
@@ -113,18 +110,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Write local.properties
-        run: |
-          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
-
       - run: chmod +x gradlew
 
       - name: Tests
-        run: ./gradlew :shared:jvmTest :desktopApp:test
+        run: ./gradlew verifyDesktopTarget :shared:jvmTest :sharedUi:jvmTest :desktopApp:test
 
       - name: Build the distributable
-        run: ./gradlew :desktopApp:createDistributable
+        run: ./gradlew :desktopApp:verifyNoPackagedCredentials
 
       - name: The analyser and models are in the jar
         run: |
@@ -132,53 +124,17 @@ jobs:
           jar tf "$jar" | grep -q 'models/.*\.onnx'
 
       - name: Upload test reports
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: desktop-macos-test-reports
           path: |
             desktopApp/build/reports/tests/
             shared/build/reports/tests/
-
-  android:
-    name: Android
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Write local.properties
-        run: |
-          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
-
-      - run: chmod +x gradlew
-
-      - name: Tests
-        run: ./gradlew testDevDebugUnitTest
-
-      - name: Build the dev APK
-        run: ./gradlew assembleDevDebug
-
-      - name: Upload the dev APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: bitchord-dev-debug
-          path: app/build/outputs/apk/dev/debug/*.apk
-
-      - name: Upload test reports
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-test-reports
-          path: app/build/reports/tests/
+            sharedUi/build/reports/tests/
+            desktopApp/build/test-results/**/*.xml
+            shared/build/test-results/**/*.xml
+            sharedUi/build/test-results/**/*.xml
 
   backend:
     name: Backend · Go

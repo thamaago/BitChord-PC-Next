@@ -41,7 +41,7 @@ patterns, where `<v>` is the version from section 1:
 |---|---|
 | Windows | `BitChord-<v>-windows-x64-setup.exe` (what the update check downloads) |
 | Windows | `BitChord-<v>-windows-x64.msi` |
-| Windows | `BitChord-<v>-windows-x64-portable.zip` |
+| Windows | `BitChord-<v>-windows-x64-portable.zip` (self-contained app image with bundled Java runtime; extract and run `BitChord.exe`) |
 | Linux | `BitChord-<v>-linux-x86_64.AppImage` (preferred by the update check) |
 | Linux | `BitChord-<v>-linux-amd64.deb` (used if there is no AppImage) |
 | Linux | `BitChord-<v>-linux-x86_64.rpm` |
@@ -60,8 +60,9 @@ Rules:
 
 macOS builds are unsigned. Clear the quarantine flag with `xattr -cr /Applications/BitChord.app`.
 If the app will not start, a missing library may need installing first with Homebrew
-(`brew install <library>`; the exact library still has to be confirmed). The update check does not
-look for macOS files yet, so Mac users get the release page.
+(`brew install <library>`; the exact library still has to be confirmed). The update check selects
+the architecture-matched DMG on Apple Silicon and Intel. Unsupported architectures fall back to
+the release page.
 
 ## 4. How the app finds an update
 
@@ -71,10 +72,17 @@ from `BitChordDesktopApp` in `DesktopApp.kt`:
 1. At launch it calls `GET https://api.github.com/repos/jackychan4891/BitChord-PC-Continued/releases/latest`.
 2. It strips the `v` from `tag_name` and compares it with `bitchord.version` (numeric, dot by dot;
    a `-beta` current version is older than the same release).
-3. If newer, it picks the asset for the running OS and shows "Update available" with Download and
-   Later. Download opens the asset URL in the browser. If no asset matches it opens the release
-   page instead. Nothing is installed automatically.
+3. If newer, it picks the asset for the running OS/architecture and shows "Update available" with
+   Download and Later. Download opens the asset URL in the browser. If no asset matches it opens
+   the release page instead. Nothing is installed automatically.
 4. Network and parse errors are swallowed. No internet means no dialog.
+
+Do not place a shared Last.fm API key or secret in GitHub Actions secrets, `local.properties`
+or JVM arguments for a distributable. A desktop package is inspectable by every recipient.
+The app lets each user enter their own credentials in Settings and stores them through its
+credential-storage path. CI runs without Last.fm credentials, and
+`:desktopApp:verifyNoPackagedCredentials` fails if a release launcher config contains the
+Last.fm key/secret properties.
 
 What this means for releasing:
 

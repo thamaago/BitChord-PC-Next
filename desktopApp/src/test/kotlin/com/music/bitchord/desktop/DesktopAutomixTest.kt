@@ -94,7 +94,7 @@ class DesktopAutomixTest {
     @Test
     fun `an analysis survives a restart`() = runBlocking {
         DesktopAnalysisRuntime.ensureStarted()
-        if (!DesktopAnalysisRuntime.available) return@runBlocking
+        org.junit.Assume.assumeTrue("Native analysis library is unavailable", DesktopAnalysisRuntime.available)
 
         // Named after the track, so every run measures one the cache has never seen. A fixed id
         // would pass on the strength of the file the previous run left behind.

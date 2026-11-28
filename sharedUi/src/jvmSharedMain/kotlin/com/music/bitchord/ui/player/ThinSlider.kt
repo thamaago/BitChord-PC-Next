@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -67,6 +68,7 @@ fun ThinSlider(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     onValueChangeFinished: (() -> Unit)? = null,
+    label: String = "Playback position",
     /**
      * Sends the same travelling sheen across the bar while a version swap is crossfading.
      * Kept separate from [loading]: a mix is playback feedback, not a wait state. An Automix
@@ -112,6 +114,7 @@ fun ThinSlider(
     /** Halfway between the two track colours: visible against unplayed, invisible under played. */
     markerColor: Color = Color.White.copy(alpha = 0.5f),
 ) {
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsState()
     var dragging by remember { mutableStateOf(false) }
     // On a desktop the pointer is a promise of a drag, and the bar answers it
     // the same way: thickened, brighter fill. Touch has no hover, so a phone
@@ -154,7 +157,7 @@ fun ThinSlider(
     // Both operations let the sheen claim the bar. A version switch is latched for a minimum
     // beat; a version swap's crossfade follows the audio engine and fades when it finishes.
     // An Automix blend has its own treatment — the beat pulse — and keeps the fill.
-    val sheenVisible = shownLoading || (mixing && mixPulse?.active != true)
+    val sheenVisible = !reduceMotion && (shownLoading || (mixing && mixPulse?.active != true))
     val fillFactor by animateFloatAsState(
         targetValue = if (sheenVisible) 0f else 1f,
         animationSpec = tween(durationMillis = MORPH_MS, easing = FastOutSlowInEasing),
@@ -166,6 +169,7 @@ fun ThinSlider(
             .fillMaxWidth()
             // Generous invisible touch target — the visible bar is only ~7dp.
             .height(activeHeight + 22.dp)
+            .adjustableRange(value, onValueChange, onValueChangeFinished, label)
             .hoverable(hoverInteraction)
             // One gesture loop for both taps and drags. Two separate detectors
             // — a drag one plus a tap one — meant taps never landed: the drag

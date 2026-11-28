@@ -46,7 +46,7 @@ class DesktopAnalysisTest {
     @Test
     fun `the mel front end reports the rate and hop the model was trained on`() {
         DesktopAnalysisRuntime.ensureStarted()
-        if (!DesktopAnalysisRuntime.available) return
+        org.junit.Assume.assumeTrue("Native analysis library is unavailable", DesktopAnalysisRuntime.available)
 
         // Dictated by the trained network, not chosen: 22,050 Hz with a hop of 441 is exactly fifty
         // frames a second, which is what beat times are derived from.

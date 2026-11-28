@@ -78,7 +78,7 @@ object DownloadStore {
     // ---- Naming -------------------------------------------------------------
 
     /**
-     * What the file is called: `Artist - Title.ext`.
+     * Human-readable metadata plus the stable track identity.
      *
      * Artist first because a Music folder is sorted by name and nothing
      * else — no tags to group by — so leading with the artist is the only thing
@@ -91,8 +91,8 @@ object DownloadStore {
             artist.isEmpty() -> title
             title.isEmpty() -> artist
             else -> "$artist - $title"
-        }.ifEmpty { song.videoId }
-        return "${stem.take(MAX_STEM_CHARS).trimEnd()}.$extension"
+        }.ifEmpty { sanitise(song.videoId).ifEmpty { "Track" } }
+        return "${downloadDisplayStem(stem)} [${downloadStorageKey(song.videoId)}].$extension"
     }
 
     /**
@@ -109,7 +109,6 @@ object DownloadStore {
     private val WHITESPACE = Regex("""\s+""")
 
     /** Long enough for anything real, short of the 255-byte filename ceiling. */
-    private const val MAX_STEM_CHARS = 120
 
     /** What a file of some codec is called and what the store is told it is. */
     class Storable(val extension: String, val mimeType: String)
@@ -268,8 +267,7 @@ object DownloadStore {
             val target = privateFile(context, name)
             val folder = target.parentFile ?: error("No download folder")
             if (!folder.exists() && !folder.mkdirs()) error("Could not create ${folder.path}")
-            val part = File(folder, ".$name.part")
-            part.delete()
+            val part = File.createTempFile(".download-", ".part", folder)
             return Pending(context, Uri.fromFile(target), name, part = part, target = target)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -298,8 +296,7 @@ object DownloadStore {
         val target = legacyFile(name)
         val folder = target.parentFile ?: error("No Music folder on this device")
         if (!folder.exists() && !folder.mkdirs()) error("Could not create ${folder.path}")
-        val part = File(folder, "$name.part")
-        part.delete()
+        val part = File.createTempFile(".download-", ".part", folder)
         return Pending(context, Uri.fromFile(target), name, part = part, target = target)
     }
 

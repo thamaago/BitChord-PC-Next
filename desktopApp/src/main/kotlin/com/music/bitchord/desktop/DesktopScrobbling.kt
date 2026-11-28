@@ -65,9 +65,8 @@ object DesktopScrobbling {
     val listenBrainzConfigured: Boolean
         get() = listenBrainzToken() != null && DesktopScrobbleSettings.listenBrainzEnabled.value
 
-    // A key the listener entered in Settings wins; a build that baked one in
-    // (or ran with one in the environment) is the fallback, exactly as on
-    // Android where AppSettings.lastfmApiKey falls back to BuildConfig.
+    // A key the listener entered in Settings wins. Environment values are for
+    // local developer runs only; distributable builds never embed shared API secrets.
     private val apiKey: String?
         get() = DesktopScrobbleSettings.lastfmApiKey.value.takeIf(String::isNotBlank)
             ?: property("bitchord.lastfm.key") ?: env("BITCHORD_LASTFM_API_KEY")

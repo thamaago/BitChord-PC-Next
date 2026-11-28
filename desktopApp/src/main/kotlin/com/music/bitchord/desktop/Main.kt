@@ -30,6 +30,24 @@ import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.painterResource
 
 fun main() {
+    val instance = try {
+        DesktopInstanceLock.acquire(java.nio.file.Path.of(System.getProperty("user.home"), ".bitchord", "desktop-instance.lock"))
+    } catch (failure: Exception) {
+        javax.swing.JOptionPane.showMessageDialog(null, "Cannot lock BitChord settings: " + failure.message,
+            "BitChord", javax.swing.JOptionPane.ERROR_MESSAGE)
+        return
+    }
+    if (instance == null) {
+        javax.swing.JOptionPane.showMessageDialog(null, "BitChord is already running. Open it from the system tray.", "BitChord", javax.swing.JOptionPane.INFORMATION_MESSAGE)
+        return
+    }
+    Runtime.getRuntime().addShutdownHook(Thread { instance.close() })
+    if (!DesktopStartupRecovery.run(java.util.prefs.Preferences.userRoot().node("com.music.bitchord.desktop"))) return
+    DesktopVolumeSettings.installShutdownHook()
+
+    DesktopPreferenceChunks.onFailure = {
+        DesktopPlayerHost.messages.value = "Settings could not be saved. Check available disk space and permissions before closing BitChord."
+    }
     // Covers are asked for at fixed sizes and the app already keeps its own decoded-artwork cache,
     // so Coil's quarter-of-the-heap default is a second, larger copy of the same bitmaps. Capped
     // low, because everything that needs to survive a scroll is on disk instead.
@@ -103,6 +121,7 @@ private fun desktopMain() = application {
         }
     }
     Window(
+        onPreviewKeyEvent = { DesktopWindowKeys.dispatch(it) },
         onCloseRequest = { if (DesktopWindowVisibility.onCloseRequest()) exitApplication() },
         visible = visible,
         title = "BitChord",

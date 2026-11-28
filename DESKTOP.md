@@ -6,6 +6,12 @@ the supported Compose Multiplatform desktop model.
 
 The desktop target uses Java 21.
 
+The root build always configures desktop JVM modules, even on a machine with an
+Android SDK installed. No Android SDK, emulator or APK tooling is required. `app/`
+is retained for upstream reference and the ONNX assets included in desktop packages;
+it is not an active Gradle project. See [the desktop audit](docs/DESKTOP_TARGET.md)
+for scope, platform evidence and verification limits.
+
 On macOS (Apple Silicon or Intel), run it with a Java 21 JDK available in your environment:
 
 ```bash
@@ -27,9 +33,11 @@ running `gradlew.bat :desktopApp:run`.
 
 ## Installing a release
 
-Every download on the [releases page](https://github.com/kushagrasinghx/BitChord/releases) carries its own Java
-runtime, the FFmpeg and ONNX natives, the Automix analyser and its models.
-Nothing else has to be installed first — no JDK, no codec pack.
+The native desktop packages on the [distribution releases page](https://github.com/jackychan4891/BitChord-PC-Continued/releases) carry their own Java
+runtime, the FFmpeg and ONNX natives, the Automix analyser and its models. The Windows
+portable ZIP is the same self-contained app image without an installer; it does not
+require a separate Java installation. Extract it and run `BitChord.exe`. User settings,
+caches and downloads still use the Windows profile, not the folder containing the ZIP.
 
 | Platform | Download | Notes |
 |---|---|---|
@@ -41,7 +49,7 @@ Nothing else has to be installed first — no JDK, no codec pack.
 | Linux | `BitChord-<version>-linux-x86_64.rpm` | `sudo dnf install ./BitChord-*.rpm` on Fedora, RHEL and openSUSE. |
 | Windows | `BitChord-<version>-windows-x64-setup.exe` | The ordinary installer. Installs for the current user, so it never asks for an administrator. |
 | Windows | `BitChord-<version>-windows-x64.msi` | The same thing for anyone who deploys by MSI. |
-| Windows | `BitChord-<version>-windows-x64-portable.zip` | Unzip anywhere and run `BitChord.exe`. Writes nothing outside the folder. |
+| Windows | `BitChord-<version>-windows-x64-portable.zip` | Unzip anywhere and run `BitChord.exe`. No installer; preferences, caches and downloads still use the user profile. |
 
 **macOS Gatekeeper.** Unsigned binaries built locally or downloaded outside the Mac App Store
 may trigger a macOS security prompt ("BitChord is damaged and can't be opened" or "unidentified developer").
@@ -109,8 +117,8 @@ be on `PATH`, which is what jpackage builds both the `.exe` and the `.msi` with:
 gradlew.bat :desktopApp:packageExe
 gradlew.bat :desktopApp:packageMsi
 
-REM The portable build is the app image, zipped.
-gradlew.bat :desktopApp:createDistributable
+REM Self-contained Windows portable ZIP (bundled Java runtime).
+gradlew.bat :desktopApp:windowsPortable
 ```
 
 Pass `-Pbitchord.version=1.2.3` to stamp a version other than the one in

@@ -205,4 +205,6 @@
     <string name="import_spotify">Import Spotify</string>
     <string name="import_spotify_subtitle">From a playlist link</string>
     <string name="top_result">Top result</string>
+    <string name="playback_position">Playback position</string>
+    <string name="volume">Volume</string>
 </resources>

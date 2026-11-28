@@ -98,17 +98,17 @@ class DesktopPersistence {
 
     fun savePlaylists(playlists: List<DesktopPlaylist>) = writeLines(KEY_PLAYLISTS, playlists.map(DesktopPlaylist::toPreferenceLine))
 
-    fun boolean(key: String, default: Boolean): Boolean = preferences.getBoolean(key, default)
+    fun boolean(key: String, default: Boolean): Boolean = string(key).toBooleanStrictOrNull() ?: default
 
-    fun saveBoolean(key: String, value: Boolean) = preferences.putBoolean(key, value)
+    fun saveBoolean(key: String, value: Boolean) = saveString(key, value.toString())
 
-    fun int(key: String, default: Int): Int = preferences.getInt(key, default)
+    fun int(key: String, default: Int): Int = string(key).toIntOrNull() ?: default
 
-    fun saveInt(key: String, value: Int) = preferences.putInt(key, value)
+    fun saveInt(key: String, value: Int) = saveString(key, value.toString())
 
-    fun float(key: String, default: Float): Float = preferences.getFloat(key, default)
+    fun float(key: String, default: Float): Float = string(key).toFloatOrNull()?.takeIf { it.isFinite() } ?: default
 
-    fun saveFloat(key: String, value: Float) = preferences.putFloat(key, value)
+    fun saveFloat(key: String, value: Float) = saveString(key, value.toString())
 
     fun sourceEnabled(sourceId: String): Boolean = boolean("source_${sourceId}_enabled", true)
 
@@ -196,14 +196,13 @@ class DesktopPersistence {
     /** The stream ceiling in force. */
     internal fun audioQuality(): DesktopAudioQuality =
         DesktopAudioQuality.stored(
-            preferences.get(KEY_AUDIO_QUALITY, null),
-            hasFourRungs = preferences.getBoolean(KEY_AUDIO_QUALITY_RUNGS, false),
+            string(KEY_AUDIO_QUALITY).takeIf(String::isNotBlank),
+            hasFourRungs = boolean(KEY_AUDIO_QUALITY_RUNGS, false),
         )
 
     internal fun saveAudioQuality(value: DesktopAudioQuality) {
-        preferences.put(KEY_AUDIO_QUALITY, value.name)
-        preferences.putBoolean(KEY_AUDIO_QUALITY_RUNGS, true)
-        runCatching { preferences.flush() }
+        saveString(KEY_AUDIO_QUALITY, value.name)
+        saveBoolean(KEY_AUDIO_QUALITY_RUNGS, true)
     }
 
     fun string(key: String, default: String = ""): String =

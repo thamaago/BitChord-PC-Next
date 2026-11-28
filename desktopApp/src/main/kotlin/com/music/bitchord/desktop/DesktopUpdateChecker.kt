@@ -66,25 +66,42 @@ internal object DesktopUpdateChecker {
     }.getOrNull()
 
     /**
-     * The release names its files `BitChord-<version>-windows-x64-setup.exe` and
-     * `BitChord-<version>-linux-x86_64.AppImage` (see .github/workflows/release.yml); match on the
-     * platform part so a version change does not matter.
+     * Match the exact release asset naming convention. macOS users get the correct architecture's
+     * DMG, while unsupported architectures fall back to the release page instead of a wrong build.
      */
     private fun installerUrl(release: JsonObject): String? {
-        val suffixes = when {
-            DesktopPlatform.isWindows -> listOf("-windows-x64-setup.exe")
-            DesktopPlatform.isLinux -> listOf(".AppImage", "-linux-amd64.deb")
-            else -> return null
-        }
-        val assets = release["assets"]?.jsonArray?.mapNotNull { it as? JsonObject }.orEmpty()
+        val assets = release["assets"]?.jsonArray?.mapNotNull { value ->
+            val asset = value as? JsonObject ?: return@mapNotNull null
+            val name = asset["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+            val state = asset["state"]?.jsonPrimitive?.contentOrNull ?: ""
+            val url = asset["browser_download_url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+            ReleaseAsset(name, url, state)
+        }.orEmpty()
+        return installerUrl(assets, System.getProperty("os.name").orEmpty(), System.getProperty("os.arch").orEmpty())
+    }
+
+    internal data class ReleaseAsset(val name: String, val url: String, val state: String)
+
+    internal fun installerUrl(assets: List<ReleaseAsset>, osName: String, architecture: String): String? {
+        val suffixes = installerSuffixes(osName, architecture)
         for (suffix in suffixes) {
-            val hit = assets.firstOrNull { asset ->
-                asset["name"]?.jsonPrimitive?.contentOrNull?.endsWith(suffix, ignoreCase = true) == true &&
-                    asset["state"]?.jsonPrimitive?.contentOrNull == "uploaded"
-            }
-            hit?.get("browser_download_url")?.jsonPrimitive?.contentOrNull?.let { return it }
+            assets.firstOrNull { it.state == "uploaded" && it.name.endsWith(suffix, ignoreCase = true) }
+                ?.let { return it.url }
         }
         return null
+    }
+
+    internal fun installerSuffixes(osName: String, architecture: String): List<String> {
+        val os = osName.lowercase()
+        val arch = architecture.lowercase()
+        val x64 = arch in setOf("x86_64", "amd64", "x64")
+        return when {
+            os.startsWith("windows") && x64 -> listOf("-windows-x64-setup.exe")
+            os.contains("linux") && x64 -> listOf(".AppImage", "-linux-amd64.deb")
+            os.contains("mac") && arch in setOf("aarch64", "arm64") -> listOf("-macos-arm64.dmg")
+            os.contains("mac") && x64 -> listOf("-macos-x64.dmg")
+            else -> emptyList()
+        }
     }
 
     private class Parsed(val parts: List<Int>, val preRelease: Boolean)

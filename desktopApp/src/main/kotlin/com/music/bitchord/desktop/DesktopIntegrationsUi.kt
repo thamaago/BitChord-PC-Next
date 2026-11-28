@@ -102,6 +102,7 @@ internal fun DesktopLastfmLoginDialog(onDismiss: () -> Unit) {
                 ],
             isError = error != null,
         )
+        DesktopCredentialStorageNotice(Modifier.padding(horizontal = panelInset(22.dp), vertical = 8.dp))
         DialogField(
             value = username,
             onValueChange = { username = it },
@@ -200,6 +201,7 @@ internal fun DesktopListenBrainzTokenDialog(onDismiss: () -> Unit) {
             title = DesktopStrings["listenbrainz_token", "ListenBrainz token"],
             message = DesktopStrings["d_found_on_your_listenbrainz_profile_under_settings", "Found on your ListenBrainz profile, under Settings."],
         )
+        DesktopCredentialStorageNotice(Modifier.padding(horizontal = panelInset(22.dp), vertical = 8.dp))
         DialogField(
             value = token,
             onValueChange = { token = it },

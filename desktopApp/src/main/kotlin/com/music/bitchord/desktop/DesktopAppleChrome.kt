@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,7 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.components.AppleScrollbarBox
 import com.music.bitchord.ui.icons.BitChordIcons
 import com.music.bitchord.ui.player.rememberMixPulse
+import com.music.bitchord.ui.player.adjustableRange
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
@@ -580,8 +582,10 @@ private fun MiniPlayerLcd(
     val stripHover = remember { MutableInteractionSource() }
     val overStrip by stripHover.collectIsHoveredAsState()
     var scrub by remember { mutableStateOf<Float?>(null) }
+    var stripFocused by remember { mutableStateOf(false) }
+    val currentOnSeek by rememberUpdatedState(onSeek)
     DesktopStrings.language.collectAsState()
-    val scrubbing = seekable && (overStrip || scrub != null)
+    val scrubbing = seekable && (overStrip || stripFocused || scrub != null)
     val focus by animateFloatAsState(if (scrubbing) 1f else 0f, tween(100), label = "lcdScrub")
     // The cover's own hover darkens the sleeve and fades in the expand glyph —
     // the cue that the artwork is the way up into the full player.
@@ -671,6 +675,13 @@ private fun MiniPlayerLcd(
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(14.dp)
                 .hoverable(stripHover, enabled = seekable)
+                .onFocusChanged { stripFocused = it.isFocused }
+                .then(if (seekable && durationMs > 0L) Modifier.adjustableRange(
+                    value = scrub ?: progress(),
+                    onValueChange = { currentOnSeek((it * durationMs).toLong()) },
+                    onFinished = null,
+                    label = DesktopStrings["playback_position", "Playback position"],
+                ) else Modifier)
                 .pointerInput(seekable, durationMs) {
                     if (!seekable) return@pointerInput
                     // Full width, so the line begins at the sleeve's left edge
@@ -688,7 +699,7 @@ private fun MiniPlayerLcd(
                             change.consume()
                             scrub = fraction(change.position.x)
                         }
-                        scrub?.let { onSeek((it * durationMs).toLong()) }
+                        scrub?.let { currentOnSeek((it * durationMs).toLong()) }
                         scrub = null
                     }
                 }

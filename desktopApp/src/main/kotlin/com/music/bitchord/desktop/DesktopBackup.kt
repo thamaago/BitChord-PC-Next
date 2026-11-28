@@ -12,57 +12,44 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import java.io.File
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-/**
- * A copy of the listener's preferences, as one readable JSON file.
- *
- * The whole preferences node is walked rather than an enumerated list, so a setting added in a
- * later build is carried without anyone having to remember to add it here. What is deliberately
- * left out is anything that is a credential rather than a preference: account sessions, Last.fm's
- * API secret and session key, the ListenBrainz and Discord tokens, and the Spotify cookie.
- */
+/** Desktop export delegates to logical, filtered, atomically published storage. */
 internal object DesktopBackup {
-
-    private val json = Json { prettyPrint = true }
-
-    /** Any key carrying one of these is a secret or an account, and never goes in the file. */
-    private val SECRET_KEY_PARTS = listOf(
-        "token", "secret", "password", "cookie", "session", "credential",
-        "api_key", "apikey", "auth", "account", "sp_dc",
-    )
-
-    private val STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")
-
-    /** Writes the file and returns it. Throws when the folder cannot be written. */
     fun export(): File {
-        val preferences = DesktopPersistence().preferences
-        val settings = preferences.keys().sorted()
-            .filterNot { key: String -> SECRET_KEY_PARTS.any { it in key.lowercase(Locale.ROOT) } }
-            .mapNotNull { key: String ->
-                preferences.get(key, null)?.let { value: String -> key to JsonPrimitive(value) }
-            }
-            .toMap()
-        val document = buildJsonObject {
-            put("app", "BitChord")
-            put("format", 1)
-            put("exportedAt", Instant.now().toString())
-            put("settings", JsonObject(settings))
-        }
         val directory = File(System.getProperty("user.home"), "Downloads").takeIf { it.isDirectory }
             ?: File(System.getProperty("user.home"))
-        val file = File(directory, "BitChord-settings-${Instant.now().atZone(ZoneId.systemDefault()).format(STAMP)}.json")
-        file.writeText(json.encodeToString(JsonObject.serializer(), document))
-        return file
+        return DesktopBackupStorage.export(DesktopPersistence().preferences, directory)
+    }
+}
+
+internal fun chooseDesktopBackupFile(): File? {
+    var selected: File? = null
+    val choose = {
+        val chooser = javax.swing.JFileChooser().apply {
+            dialogTitle = "Restore BitChord settings"
+            fileFilter = javax.swing.filechooser.FileNameExtensionFilter("BitChord JSON backup", "json")
+        }
+        val owner = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow
+        if (chooser.showOpenDialog(owner) == javax.swing.JFileChooser.APPROVE_OPTION) selected = chooser.selectedFile
+    }
+    if (javax.swing.SwingUtilities.isEventDispatchThread()) choose()
+    else javax.swing.SwingUtilities.invokeAndWait(choose)
+    return selected
+}
+
+@Composable
+internal fun DesktopRestoreDialog(name: String, count: Int, busy: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    DesktopDialogPanel(onDismiss = onDismiss, maxWidth = 440, popup = true) {
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Restore settings?", style = MaterialTheme.typography.titleLarge)
+            Text("$name contains $count settings. This replaces backed-up preferences, playlists, favorites and history. Accounts, downloaded files and device settings are preserved.")
+            Text("BitChord will close. Open it again to apply the backup before playback starts.")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") }
+                TextButton(onClick = onConfirm, enabled = !busy) { Text(if (busy) "Saving…" else "Restore and close") }
+            }
+        }
     }
 }
 
@@ -75,7 +62,7 @@ internal fun DesktopBackupDialog(message: String, failed: Boolean, onDismiss: ()
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                if (failed) DesktopStrings["d_backup_failed", "Backup failed"] else DesktopStrings["d_backup_saved", "Backup saved"],
+                if (failed) DesktopStrings["d_settings_operation_failed", "Settings operation failed"] else DesktopStrings["d_backup_saved", "Backup saved"],
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )

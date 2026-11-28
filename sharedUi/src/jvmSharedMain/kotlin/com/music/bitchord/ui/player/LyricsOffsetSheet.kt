@@ -210,6 +210,7 @@ internal fun LyricsOffsetSheet(
                         }
                         ThinSlider(
                             value = offsetToFraction(offsetMs),
+                            label = stringResource(Res.string.lyrics_offset),
                             onValueChange = { PlayerSettings.setLyricsOffsetMs(fractionToOffset(it)) },
                             idleHeight = 6.dp,
                             activeHeight = 10.dp,

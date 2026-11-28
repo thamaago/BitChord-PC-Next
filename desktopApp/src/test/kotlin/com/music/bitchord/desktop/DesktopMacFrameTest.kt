@@ -9,7 +9,7 @@ class DesktopMacFrameTest {
 
     @Test
     fun testDarkAquaAppearance() {
-        if (!DesktopPlatform.isMac) return
+        org.junit.Assume.assumeTrue("macOS runtime test", DesktopPlatform.isMac)
         val objc = NativeLibrary.getInstance("objc")
         val getClass = objc.getFunction("objc_getClass")
         val registerName = objc.getFunction("sel_registerName")
@@ -29,7 +29,7 @@ class DesktopMacFrameTest {
 
     @Test
     fun testVisualEffectViewWithDarkAqua() {
-        if (!DesktopPlatform.isMac) return
+        org.junit.Assume.assumeTrue("macOS runtime test", DesktopPlatform.isMac)
         assertTrue(DesktopMacFrame.isObjcAvailable(), "ObjC runtime classes must be available on macOS")
 
         val objc = NativeLibrary.getInstance("objc")
@@ -73,7 +73,7 @@ class DesktopMacFrameTest {
 
     @Test
     fun testPerformWindowDragSelectors() {
-        if (!DesktopPlatform.isMac) return
+        org.junit.Assume.assumeTrue("macOS runtime test", DesktopPlatform.isMac)
         val objc = NativeLibrary.getInstance("objc")
         val registerName = objc.getFunction("sel_registerName")
         val selPerformDrag = registerName.invokePointer(arrayOf("performWindowDragWithEvent:"))
@@ -84,7 +84,7 @@ class DesktopMacFrameTest {
 
     @Test
     fun testSetBackdropMaterials() {
-        if (!DesktopPlatform.isMac) return
+        org.junit.Assume.assumeTrue("macOS runtime test", DesktopPlatform.isMac)
         assertTrue(DesktopMacFrame.setBackdrop(2), "Setting Mica material must succeed")
         assertTrue(DesktopMacFrame.setBackdrop(3), "Setting Acrylic material must succeed")
         assertTrue(DesktopMacFrame.setBackdrop(0), "Setting Off material must succeed")
@@ -93,7 +93,7 @@ class DesktopMacFrameTest {
 
     @Test
     fun testActivateAppSelectors() {
-        if (!DesktopPlatform.isMac) return
+        org.junit.Assume.assumeTrue("macOS runtime test", DesktopPlatform.isMac)
         val objc = NativeLibrary.getInstance("objc")
         val registerName = objc.getFunction("sel_registerName")
         val getClass = objc.getFunction("objc_getClass")

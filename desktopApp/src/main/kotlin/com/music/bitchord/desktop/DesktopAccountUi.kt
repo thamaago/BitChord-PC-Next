@@ -147,6 +147,7 @@ internal fun DesktopAccountSelector(
                 Spacer(Modifier.weight(1f))
                 if (busy) CircularProgressIndicator(color = DesktopAccent, modifier = Modifier.size(16.dp))
             }
+            DesktopCredentialStorageNotice(Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
             LazyColumn(Modifier.heightIn(max = 460.dp)) {
                 if (accounts.isEmpty()) {
                     item {
@@ -334,6 +335,7 @@ internal fun DesktopSignInDialog(
                 color = DesktopSecondary,
                 modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 10.dp),
             )
+            DesktopCredentialStorageNotice(Modifier.padding(horizontal = 22.dp, vertical = 6.dp))
             error?.let {
                 Text(
                     it,

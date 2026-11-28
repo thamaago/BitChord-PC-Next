@@ -287,8 +287,7 @@ internal object DesktopAccounts {
     }
 
     fun remove(accountId: String) {
-        DesktopSecretStore.remove(attributesFor(accountId))
-        persistence.saveString(cookieFallbackKey(accountId), "")
+        DesktopCredentials.write(cookieFallbackKey(accountId), "", attributesFor(accountId))
         val remaining = accounts().filterNot { it.accountId == accountId }
         write(remaining)
         val next = remaining.firstOrNull()
@@ -306,25 +305,13 @@ internal object DesktopAccounts {
     private fun attributesFor(accountId: String) =
         mapOf("application" to "bitchord", "account" to accountId)
 
-    /** The keyring first, and a preference only when there is no keyring. */
+    /** Use the platform vault; unavailable vaults keep only a session in memory. */
     private fun writeCookie(accountId: String, cookie: String) {
-        val stored = DesktopSecretStore.store(
-            label = DesktopStrings["d_bitchord_youtube_music_session", "BitChord — YouTube Music session"],
-            attributes = attributesFor(accountId),
-            secret = cookie.toByteArray(Charsets.UTF_8),
-        )
-        if (stored) {
-            persistence.saveString(cookieFallbackKey(accountId), "")
-        } else {
-            DesktopTrackLog.log("no keyring available; keeping the session in preferences instead")
-            DesktopPreferenceChunks.write(persistence.preferences, cookieFallbackKey(accountId), cookie)
-        }
+        DesktopCredentials.write(cookieFallbackKey(accountId), cookie, attributesFor(accountId))
     }
 
     fun cookieOf(accountId: String): String? =
-        DesktopSecretStore.lookup(attributesFor(accountId))?.toString(Charsets.UTF_8)?.takeIf { it.isNotBlank() }
-            ?: DesktopPreferenceChunks.read(persistence.preferences, cookieFallbackKey(accountId))
-                ?.takeIf { it.isNotBlank() }
+        DesktopCredentials.read(cookieFallbackKey(accountId), attributesFor(accountId)).takeIf(String::isNotBlank)
 
     private fun cookieFallbackKey(accountId: String) = "google_cookie_$accountId"
 

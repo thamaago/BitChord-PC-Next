@@ -21,6 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -141,6 +143,7 @@ object Downloads {
      * Guarded by [lock].
      */
     private val running = LinkedHashMap<String, Job?>()
+    private val cancelledIds = HashSet<String>()
 
     fun init(context: Context) {
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
@@ -192,9 +195,9 @@ object Downloads {
         synchronized(lock) {
             if (id in pending || id in running) return
             pending[id] = song
+            _active.update { it + (id to DownloadState.Queued) }
+            DownloadSession.queued(song, from)
         }
-        _active.update { it + (id to DownloadState.Queued) }
-        DownloadSession.queued(song, from)
 
         val app = context.applicationContext
         runCatching {
@@ -213,23 +216,25 @@ object Downloads {
      * Drop [videoId] from the queue, or stop it if it is one of the ones
      * running.
      *
-     * Dropping it from [running] is what makes this safe in the gap between a
-     * track being dequeued and its job existing: a cancel landing in that
-     * window finds no job to stop, but [onRunning] then finds the id it was
-     * told to run is no longer wanted, and stops it on arrival.
+     * A cancelled running claim stays reserved until its worker has joined.
+     * A cancel before the job is attached is remembered by [onRunning], so
+     * cleanup always finishes before another attempt can use the same id.
      */
     fun cancel(videoId: String) {
         val job = synchronized(lock) {
             pending.remove(videoId)
+            clear(videoId)
+            DownloadSession.forget(videoId)
             if (videoId !in running) return@synchronized null
-            running.remove(videoId)
+            // Keep the claim until its worker has joined the old attempt.
+            // Otherwise a retry can start before old cleanup has finished.
+            cancelledIds.add(videoId)
+            running[videoId]
         }
         job?.cancel()
-        clear(videoId)
         // A download the user called off is not something they need reminding to
         // check on, so it leaves the manager rather than sitting in it as a
         // permanent "cancelled" row.
-        DownloadSession.forget(videoId)
     }
 
     // ---- The record ---------------------------------------------------------
@@ -610,10 +615,10 @@ object Downloads {
         saved: (Map<String, String>) -> Map<String, String>,
         meta: (Map<String, SavedSongMetadata>) -> Map<String, SavedSongMetadata>,
     ) {
-        val savedMap = _saved.updateAndGet(saved)
-        val metaMap = _savedMetadata.updateAndGet(meta)
-        if (!::prefs.isInitialized) return
         synchronized(recordLock) {
+            val savedMap = _saved.updateAndGet(saved)
+            val metaMap = _savedMetadata.updateAndGet(meta)
+            if (!::prefs.isInitialized) return
             prefs.edit()
                 .putString(KEY_SAVED, json.encodeToString(serializer, savedMap))
                 .putString(KEY_SAVED_METADATA, json.encodeToString(metadataSerializer, metaMap))
@@ -769,17 +774,22 @@ object Downloads {
 
     /** Attach the job fetching [videoId], unless it has been cancelled meanwhile. */
     internal fun onRunning(videoId: String, job: Job) {
-        val cancelled = synchronized(lock) {
+        val shouldCancel = synchronized(lock) {
             if (videoId !in running) return@synchronized true
             running[videoId] = job
-            false
+            videoId in cancelledIds
         }
-        if (cancelled) job.cancel()
+        if (shouldCancel) job.cancel()
     }
 
     /** [videoId] is finished, one way or another, and no longer holds a worker. */
-    internal fun onIdle(videoId: String) {
-        synchronized(lock) { running.remove(videoId) }
+    internal fun onIdle(videoId: String, job: Job) {
+        synchronized(lock) {
+            if (running[videoId] === job) {
+                running.remove(videoId)
+                cancelledIds.remove(videoId)
+            }
+        }
     }
 
     /** Whether anything is still queued or in flight — see [DownloadService]'s workers. */
@@ -794,7 +804,7 @@ object Downloads {
      * forever as already in flight.
      */
     internal fun onStopped() {
-        synchronized(lock) { running.clear() }
+        synchronized(lock) { running.clear(); cancelledIds.clear() }
     }
 
     /**
@@ -832,6 +842,7 @@ object Downloads {
 
         try {
             val plan = prepare(context, song)
+            currentCoroutineContext().ensureActive()
             // The manager is showing the row that was tapped, which for a music
             // video is the wrong title and the wrong cover for the file actually
             // being written. Corrected here rather than left to disagree with
@@ -842,6 +853,7 @@ object Downloads {
             clear(id)
             throw e
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             Log.w(TAG, "download failed for $id: ${e.message}", e)
             fail(id, e.friendly())
         }
@@ -930,6 +942,8 @@ object Downloads {
     private suspend fun transfer(context: Context, song: Song, plan: Prepared) {
         val id = song.videoId
         val track = plan.track
+        val attemptContext = currentCoroutineContext()
+        attemptContext.ensureActive()
 
         // Already there from a previous run the record lost track of — adopt it
         // rather than writing a second copy beside it.
@@ -979,6 +993,7 @@ object Downloads {
                 val manifest = route.offlineHls
                 if (manifest != null) {
                     val onSegment: (Long, Long) -> Unit = { written, total ->
+                        attemptContext.ensureActive()
                         val fraction = written.toFloat() / total
                         _active.update { it + (id to DownloadState.Running(fraction)) }
                         DownloadSession.running(id, fraction)
@@ -1015,6 +1030,7 @@ object Downloads {
                 pending = destination
                 destination.openStream().use { sink ->
                     route.write(sink) { written, total ->
+                        attemptContext.ensureActive()
                         val fraction = written.toFloat() / total
                         _active.update { it + (id to DownloadState.Running(fraction)) }
                         DownloadSession.running(id, fraction)
@@ -1026,6 +1042,7 @@ object Downloads {
                 // concurrent album workers from exposing untagged tracks.
                 MediaTagger.embed(context, destination.tagUri, track, route.extension, words, cover)
                 val artworkUri = MediaTagger.persistArtwork(context, track.thumbnailUrl, cover)
+                attemptContext.ensureActive()
                 val savedUri = destination.commit()
                 pending = null
                 remember(song, track, savedUri, route.downloadFormat, artworkUri)

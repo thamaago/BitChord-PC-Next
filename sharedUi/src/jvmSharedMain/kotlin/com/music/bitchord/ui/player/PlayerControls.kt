@@ -250,6 +250,7 @@ internal fun PlayerScrubber(
     val slider: @Composable () -> Unit = {
         ThinSlider(
             value = shown,
+            label = stringResource(Res.string.playback_position),
             onValueChange = onScrub,
             onValueChangeFinished = onScrubFinished,
             loading = loading,
@@ -607,6 +608,7 @@ internal fun VolumeRow(
         Spacer(Modifier.width(10.dp))
         ThinSlider(
             value = level,
+            label = stringResource(Res.string.volume),
             onValueChange = onValueChange,
             onValueChangeFinished = onValueChangeFinished,
             idleHeight = 4.dp,

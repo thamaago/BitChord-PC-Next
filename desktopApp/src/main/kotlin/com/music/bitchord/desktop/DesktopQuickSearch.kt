@@ -71,6 +71,7 @@ internal fun DesktopQuickSearchOverlay(
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<SearchResult>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
+    var searchFailed by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(0) }
     val recent by DesktopSearchHistory.recent.collectAsState()
     val fieldFocus = remember { FocusRequester() }
@@ -86,14 +87,22 @@ internal fun DesktopQuickSearchOverlay(
         if (term.isEmpty()) {
             results = emptyList()
             loading = false
+            searchFailed = false
             return@LaunchedEffect
         }
         loading = true
+        searchFailed = false
         // Short enough not to feel laggy, long enough that a word typed at speed is one request.
         delay(TYPEAHEAD_DEBOUNCE_MS)
         DesktopSearchClient.searchTypeahead(term)
-            .onSuccess { results = it.take(TYPEAHEAD_LIMIT) }
-            .onFailure { results = emptyList() }
+            .onSuccess {
+                results = it.take(TYPEAHEAD_LIMIT)
+                searchFailed = false
+            }
+            .onFailure {
+                results = emptyList()
+                searchFailed = true
+            }
         loading = false
     }
 
@@ -198,7 +207,16 @@ internal fun DesktopQuickSearchOverlay(
                     )
                 }
 
-                if (query.isNotBlank() && !loading && results.isEmpty()) {
+                if (query.isNotBlank() && !loading && searchFailed) {
+                    Text(
+                        DesktopStrings["quick_search_error", "Search is temporarily unavailable. Press Enter to search the catalogue."],
+                        style = MaterialTheme.typography.bodySmall,
+                        color = DesktopSecondary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                    )
+                }
+
+                if (query.isNotBlank() && !loading && !searchFailed && results.isEmpty()) {
                     Text(
                         DesktopStrings["quick_search_none", "No matches — press Enter to search the catalogue."],
                         style = MaterialTheme.typography.bodySmall,

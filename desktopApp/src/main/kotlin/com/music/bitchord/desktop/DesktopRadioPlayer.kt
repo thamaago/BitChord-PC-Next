@@ -127,7 +127,7 @@ internal class DesktopRadioPlayer {
                     offset += written
                 }
             }
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             failure = error.message ?: "Radio playback failed"
         } finally {
             runCatching { line?.close() }

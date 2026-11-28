@@ -390,6 +390,7 @@ private fun VolumeRow(routeKey: Any) {
         Spacer(Modifier.width(12.dp))
         ThinSlider(
             value = level,
+            label = "Volume",
             onValueChange = {
                 dragging = true
                 level = it

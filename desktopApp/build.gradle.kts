@@ -55,11 +55,6 @@ val desktopModuleIndexUrl = localProperty("MODULE_INDEX_URL")
 val listenTogetherServer = localProperty("LISTEN_TOGETHER_SERVER")
     .ifBlank { "https://api.bitchord.kushagrasingh.in" }
 
-// Last.fm signs every request with these, so signing in from inside the app
-// needs them at hand. Supplied locally and never committed, as on Android.
-val lastfmApiKey = localProperty("LASTFM_API_KEY")
-val lastfmSecret = localProperty("LASTFM_SECRET")
-
 plugins {
     id("org.jetbrains.kotlin.jvm")
     id("org.jetbrains.kotlin.plugin.serialization")
@@ -388,121 +383,57 @@ tasks.named<ProcessResources>("processResources") {
 }
 
 // Kotlin 2.4 no longer contributes this JVM target's compiler output to Gradle's plain `jar`
-// task in this project. Compose's dev runner and the portable launcher both use that jar, so add
-// the output explicitly instead of producing a resources-only application archive.
+// task in this project. Compose's dev runner uses that jar, so add the output explicitly
+// instead of producing a resources-only application archive.
 tasks.named<Jar>("jar") {
     val kotlinClasses = tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin")
     dependsOn(kotlinClasses)
     from(kotlinClasses.flatMap { it.destinationDirectory })
 }
 
-/** A Windows build that can be assembled here, since an installer cannot be. */
-val windowsPortableDir = layout.buildDirectory.dir("windows-portable")
-
-val windowsPortableAssemble by tasks.registering {
-    group = "distribution"
-    description = "Lays out a Windows-runnable folder: application jars, Windows natives, launcher."
-    dependsOn(tasks.named("jar"))
-    val stage = windowsPortableDir.map { it.dir("BitChord") }
-    val appJar = tasks.named<Jar>("jar").flatMap { it.archiveFile }
-    val runtime = configurations.named("runtimeClasspath")
-    val version = appVersion
-    val moduleIndex = desktopModuleIndexUrl
-    val lastfmKey = lastfmApiKey
-    val lastfmSharedSecret = lastfmSecret
-    val mainClass = composeMainClass
-    // Declared, not implied.
-    inputs.file(appJar)
-    inputs.files(runtime)
-    inputs.property("version", version)
-    inputs.property("moduleIndex", moduleIndex)
-    inputs.property("listenTogether", listenTogetherServer)
-    inputs.property("lastfm", lastfmKey.isNotBlank())
-    inputs.property("mainClass", mainClass)
-    outputs.dir(stage)
+/** Prevent credentials from being added to app launch arguments by build configuration. */
+val verifyNoPackagedCredentials by tasks.registering {
+    group = "verification"
+    description = "Fails if the desktop launch configuration contains Last.fm API credentials."
+    dependsOn(tasks.named("createDistributable"))
+    val appDirectory = layout.buildDirectory.dir("compose/binaries/main/app")
+    inputs.dir(appDirectory)
     doLast {
-        val target = stage.get().asFile
-        val lib = File(target, "lib")
-        lib.deleteRecursively()
-        lib.mkdirs()
-
-        // Named by coordinate rather than by file name.
-        runtime.get().incoming.artifacts.artifacts.forEach { artifact ->
-            val id = artifact.id.componentIdentifier
-            val group = (id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier)?.group
-            val name = if (group.isNullOrBlank()) artifact.file.name else "$group.${artifact.file.name}"
-            artifact.file.copyTo(File(lib, name), overwrite = true)
+        val appDirectoryFile = appDirectory.get().asFile
+        val configs = fileTree(appDirectoryFile) {
+            include("**/BitChord.cfg", "**/BitChord.jvmargs")
+        }.files
+        check(configs.isNotEmpty()) { "No packaged BitChord launch configuration found under $appDirectoryFile" }
+        val credentialPattern = Regex("(?i)(?:-D)?bitchord\\.lastfm\\.(?:key|secret)|LASTFM_API_(?:KEY|SECRET)")
+        val leaked = configs.filter { config -> credentialPattern.containsMatchIn(config.readText()) }
+        check(leaked.isEmpty()) {
+            "Refusing to package Last.fm API credentials in: ${leaked.joinToString { it.relativeTo(projectDir).path }}"
         }
-        appJar.get().asFile.copyTo(File(lib, "bitchord-app.jar"), overwrite = true)
-
-        // `lib\*` rather than a spelled-out classpath: the wildcard is what keeps this working when
-        // a dependency is added, and the JVM is what expands it.
-        File(target, "BitChord.bat").writeText(
-            buildString {
-                appendLine("@echo off")
-                appendLine("setlocal")
-                appendLine("rem BitChord, portable. Needs a Java 21+ runtime on PATH or in JAVA_HOME.")
-                appendLine("set \"HERE=%~dp0\"")
-                appendLine("set \"RUNNER=java\"")
-                appendLine("if defined JAVA_HOME set \"RUNNER=%JAVA_HOME%\\bin\\java\"")
-                append("\"%RUNNER%\" -Dbitchord.version=$version")
-                if (moduleIndex.isNotBlank()) append(" -Dbitchord.module.index=$moduleIndex")
-                if (listenTogetherServer.isNotBlank()) append(" -Dbitchord.listentogether.server=$listenTogetherServer")
-                if (lastfmKey.isNotBlank() && lastfmSharedSecret.isNotBlank()) {
-                    append(" -Dbitchord.lastfm.key=$lastfmKey -Dbitchord.lastfm.secret=$lastfmSharedSecret")
-                }
-                appendLine(" -cp \"%HERE%lib\\*\" $mainClass %*")
-                appendLine("endlocal")
-            },
-        )
-
-        // What "it builds" is not the same as "it runs", and the difference is exactly what shipped
-        // a broken archive.
-        val jars = lib.listFiles { file: File -> file.name.endsWith(".jar") }.orEmpty()
-        fun holds(entry: String) = jars.any { jar ->
-            ZipFile(jar).use { zip -> zip.getEntry(entry) != null }
-        }
-        val problems = buildList {
-            if (!holds("com/music/bitchord/desktop/MainKt.class")) {
-                add("the BitChord desktop entry point is missing")
-            }
-            if (!holds("androidx/compose/runtime/Composer.class")) {
-                add("the Compose runtime is missing")
-            }
-            if (jars.none { it.name.contains("skiko-awt-runtime-windows") }) {
-                add("the Windows Skiko renderer is missing")
-            }
-            if (jars.any { it.name.contains("skiko-awt-runtime-linux") }) {
-                add("a Linux Skiko renderer is in a Windows archive")
-            }
-            if (!holds("org/bytedeco/ffmpeg/windows-x86_64/avformat.dll") &&
-                jars.none { it.name.contains("ffmpeg") && it.name.contains("windows-x86_64") }
-            ) {
-                add("the Windows FFmpeg natives are missing")
-            }
-        }
-        check(problems.isEmpty()) { "windowsPortable: " + problems.joinToString("; ") }
-
-        val analyser = File(analysisNativeDir.get().asFile, "bitchord_analysis.dll").isFile
-        logger.lifecycle(
-            if (analyser) {
-                "windowsPortable: verified — Compose runtime, Windows renderer, Windows FFmpeg, Automix analyser."
-            } else {
-                "windowsPortable: verified, but no bitchord_analysis.dll — Automix will not run in this archive. " +
-                    "Rebuild with: nix-shell -p cmake pkgsCross.mingwW64.buildPackages.gcc"
-            },
-        )
     }
 }
 
 val windowsPortable by tasks.registering(Zip::class) {
     group = "distribution"
-    description = "Zips the portable Windows folder for copying to a Windows machine."
-    dependsOn(windowsPortableAssemble)
-    from(windowsPortableDir)
-    archiveFileName.set("BitChord-$appVersion-windows-portable.zip")
+    description = "Zips the Windows app image, including its bundled Java runtime, without an installer."
+    dependsOn(verifyNoPackagedCredentials)
+    from(layout.buildDirectory.dir("compose/binaries/main/app/BitChord"))
+    archiveFileName.set("BitChord-$appVersion-windows-x64-portable.zip")
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
-    doLast { logger.lifecycle("windowsPortable: ${archiveFile.get().asFile.absolutePath}") }
+    doLast {
+        ZipFile(archiveFile.get().asFile).use { archive ->
+            val entries = mutableSetOf<String>()
+            archive.entries().asSequence().forEach { entries.add(it.name) }
+            val required = listOf("BitChord.exe", "runtime/bin/java.dll", "runtime/bin/server/jvm.dll", "app/BitChord.cfg")
+            val missing = required.filter { !entries.contains(it) }
+            check(missing.isEmpty()) {
+                "Portable ZIP is missing required launcher/runtime files: $missing"
+            }
+            check(entries.any { it.startsWith("app/desktopApp-") && it.endsWith(".jar") }) {
+                "Portable ZIP is missing the BitChord application jar"
+            }
+        }
+        logger.lifecycle("Windows portable app image verified: ${archiveFile.get().asFile.absolutePath}")
+    }
 }
 
 val composeMainClass = "com.music.bitchord.desktop.MainKt"
@@ -525,9 +456,6 @@ compose.desktop {
         jvmArgs("-Dbitchord.version=$appVersion")
         if (desktopModuleIndexUrl.isNotBlank()) {
             jvmArgs("-Dbitchord.module.index=$desktopModuleIndexUrl")
-        }
-        if (lastfmApiKey.isNotBlank() && lastfmSecret.isNotBlank()) {
-            jvmArgs("-Dbitchord.lastfm.key=$lastfmApiKey", "-Dbitchord.lastfm.secret=$lastfmSecret")
         }
         if (listenTogetherServer.isNotBlank()) {
             jvmArgs("-Dbitchord.listentogether.server=$listenTogetherServer")

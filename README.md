@@ -9,7 +9,11 @@
 ### A YouTube Music desktop client, dressed by Apple Music
 
 A desktop player for Windows, macOS and Linux —
-inspired by Apple Music's design, with support for lossless sources, and local library's, beat-matched Automix and word-synced lyrics.
+inspired by Apple Music's design, with support for lossless sources, local libraries,
+beat-matched Automix and word-synced lyrics.
+
+This fork targets **desktop use**. The active build contains `desktopApp` and its
+shared JVM modules; it does not require an Android SDK or build APKs.
 
 <br/>
 
@@ -81,6 +85,10 @@ inspired by Apple Music's design, with support for lossless sources, and local l
   transition effects; it mixes on the stream already playing, so skipping never stalls
   waiting for a lossless download.
 - **Downloads** — save tracks with embedded metadata, or a whole release at once.
+  Separate recordings keep separate files, even when their artist and title match.
+  Completed downloads are recorded independently of the downloads screen, with no
+  200-track inventory limit. Local-library scans retain their recorded titles.
+  Missing files are rechecked when the window regains focus and before a download starts.
 - **Local library** — bring in music you already own.
 - **SponsorBlock** — skips non-music segments.
 
@@ -93,6 +101,8 @@ inspired by Apple Music's design, with support for lossless sources, and local l
 - **Artist pages** — Apple's discography shelves, tour dates, and the artist's own
   signature at the foot of the page where one is on file.
 - **Window snapping** and borderless full-screen.
+- **Keyboard-adjustable playback and volume sliders**, plus reduced-animation and
+  reduced-blur preferences.
 
     </td>
     <td width="50%" valign="top">
@@ -117,7 +127,7 @@ inspired by Apple Music's design, with support for lossless sources, and local l
   with live now-playing and artwork.
 - **14 interface languages**.
 - **Nerd stats** — codec, bit depth, sample rate and more.
-- **Memory-tuned** — bounded artwork and image caches keep the app well under 1 GB.
+- **Bounded caches** — artwork and image caches have size limits.
 
     </td>
   </tr>
@@ -135,16 +145,32 @@ inspired by Apple Music's design, with support for lossless sources, and local l
 
 1. Open the [latest release](https://github.com/jackychan4891/BitChord-PC-Continued/releases/latest).
 2. Download **`BitChord-<version>-windows-x64-setup.exe`** (installer) or
-   **`BitChord-<version>-windows-x64.msi`** (Windows Installer package).
-3. Run it. The app installs per user and adds a Start-menu entry.
+   **`BitChord-<version>-windows-x64.msi`** (Windows Installer package), or
+   **`BitChord-<version>-windows-x64-portable.zip`** for a self-contained portable copy.
+3. Run the installer to install per user and add a Start-menu entry.
 
-**Requirements:** Windows 10 or 11, 64-bit. About 320 MB installed.
+For the portable ZIP, extract the archive and run **`BitChord.exe`**. It includes its own Java
+runtime and does not require an installation; settings, caches and downloads still use your Windows
+profile rather than the extracted folder.
+
+**Requirements:** Windows 10 or 11, 64-bit. Release packages include their Java runtime.
 
 The builds are **not code-signed**, so Windows SmartScreen may show
 "Windows protected your PC" — choose **More info → Run anyway**.
 
-The app checks this repository for a newer release on launch and offers a download link
-when one exists. Nothing is installed automatically.
+The app checks the [configured distribution repository](https://github.com/jackychan4891/BitChord-PC-Continued/releases)
+for a newer release on launch and offers a download link when one exists. Forking the source
+does not change that update destination. Nothing is installed automatically.
+
+**Your data.** Desktop downloads are saved in `Music/BitChord` under your home folder.
+Preferences and caches use your operating system's user profile, including with the
+portable ZIP; portable means no installer, not that all data stays beside the executable.
+Google and Spotify sessions, plus Last.fm/ListenBrainz credentials, use Windows user
+protection or the Linux Secret Service. Existing Spotify cookies are migrated from the
+legacy preference on first use. If secure storage is unavailable, credentials stay in memory for that
+launch; the sign-in dialogs show a notice that you will need to sign in again.
+macOS currently uses this session-only path. Desktop backups omit account credentials
+and module-source configurations, whose URLs may contain access tokens.
 
 ---
 
@@ -164,6 +190,9 @@ All Gradle work is done from the repository root:
 # portable app image -> desktopApp/build/compose/binaries/main/app/BitChord
 ./gradlew :desktopApp:createDistributable
 
+# self-contained Windows portable ZIP -> desktopApp/build/distributions
+./gradlew :desktopApp:windowsPortable
+
 # Windows installer (.exe) and MSI
 ./gradlew :desktopApp:packageExe :desktopApp:packageMsi
 ```
@@ -172,6 +201,38 @@ Stamp a version with `-Pbitchord.version=1.8.30`. Platform notes for Linux and m
 including the libraries Compose Desktop needs and the packaging targets for each
 platform, are in [DESKTOP.md](DESKTOP.md). The release-file naming rules the in-app
 update check depends on are in [docs/DESKTOP_RELEASES.md](docs/DESKTOP_RELEASES.md).
+
+Before submitting a change, run the shared logic, shared UI and desktop tests together:
+
+```bash
+./gradlew verifyDesktopTarget :shared:jvmTest :sharedUi:jvmTest :desktopApp:test
+
+# Listen Together server, from backend/
+go test ./...
+go vet ./...
+```
+
+On Windows, use `gradlew.bat` in place of `./gradlew`. The Go toolchain version is declared
+in [backend/go.mod](backend/go.mod). CI runs desktop checks on Linux, Windows and macOS
+and the backend tests. The retained `app/` tree contains upstream Android sources and
+shared model assets; it is outside this fork's configured build and release targets.
+The desktop audit is recorded in [docs/DESKTOP_TARGET.md](docs/DESKTOP_TARGET.md).
+Current reliability changes and their
+verification limits are recorded in [docs/RELIABILITY.md](docs/RELIABILITY.md).
+The desktop agent audit follow-up is documented in
+[docs/DESKTOP_AGENT_FIXES.md](docs/DESKTOP_AGENT_FIXES.md).
+Current build evidence and remaining readiness gaps are recorded in
+[docs/DESKTOP_READINESS.md](docs/DESKTOP_READINESS.md).
+The follow-up fixes for the reviewed drawbacks are documented in
+[docs/DESKTOP_CON_FIXES.md](docs/DESKTOP_CON_FIXES.md).
+
+Desktop settings backup and restore are available under **Settings → General**.
+Restore previews a JSON file before confirmation, closes the app, and applies the
+backup at the next launch with a recovery journal. Credentials, downloaded audio,
+device-specific folder/output settings and listening-statistics files are outside this settings backup.
+The current working tree remains a **developer preview** pending end-to-end audio,
+installer and long-session validation.
+
 
 ---
 
@@ -206,8 +267,9 @@ interface.
 BitChord is an independent, community-run third-party player. It is **not** associated with
 Google LLC, YouTube, Apple Inc. or any of their parent companies.
 
-- **No media hosting.** BitChord does not host, upload or store copyrighted music. It is an
-  interface to public or user-authenticated APIs, plus your own local files.
+- **No media hosting.** BitChord does not operate a media-hosting service. It connects to
+  public or user-authenticated APIs and your own local files; audio you cache or download
+  is stored on your device.
 - **Fair use.** The software is provided for personal, educational and research use. You are
   responsible for using it in line with your local copyright law and the terms of service of
   any service you connect it to.

@@ -60,6 +60,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -596,6 +597,10 @@ internal enum class DesktopRepeatMode {
 @Composable
 fun BitChordDesktopApp() {
     val scope = rememberCoroutineScope()
+    var availableUpdate by remember { mutableStateOf<DesktopUpdateChecker.UpdateInfo?>(null) }
+    LaunchedEffect(Unit) {
+        availableUpdate = DesktopUpdateChecker.check()
+    }
     val radioPlayer = remember { DesktopRadioPlayer() }
     val radioPlayback by radioPlayer.state.collectAsState()
     DisposableEffect(radioPlayer) {
@@ -734,7 +739,19 @@ fun BitChordDesktopApp() {
     var likedSyncJob by remember { mutableStateOf<Job?>(null) }
     var dislikedIds by remember { mutableStateOf(persistence.dislikedIds()) }
     val overlays = remember { DesktopOverlays() }
-    var downloads by remember { mutableStateOf(persistence.downloads()) }
+    val downloads by DesktopDownloadQueue.saved.collectAsState()
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(windowFocused) {
+        if (windowFocused) {
+            try {
+                withContext(Dispatchers.IO) { DesktopDownloadQueue.reconcile() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                DesktopTrackLog.log("could not refresh download inventory: ${failure.javaClass.simpleName}")
+            }
+        }
+    }
     var localSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
     val downloadQueue by DesktopDownloadQueue.active.collectAsState()
     val downloadInProgress = downloadQueue.keys
@@ -800,7 +817,12 @@ fun BitChordDesktopApp() {
         )
     }
     var playbackSpeed by remember { mutableStateOf(persistence.string("playback_speed", "1.0").toFloatOrNull() ?: 1.0f) }
-    var volume by remember { mutableStateOf(persistence.string("volume", "1.0").toFloatOrNull()?.coerceIn(0.0f, 1.0f) ?: 1.0f) }
+    var volume by remember { mutableStateOf(persistence.string("volume", "1.0").toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f) }
+    fun setVolumeFromUser(value: Float) {
+        if (!value.isFinite()) return
+        volume = value.coerceIn(0f, 1f)
+        DesktopVolumeSettings.save(volume)
+    }
     var crossfadeSeconds by remember { mutableStateOf(persistence.string("crossfade_seconds", "0").toIntOrNull()?.coerceIn(0, 12) ?: 0) }
     var downloadQuality by remember { mutableStateOf(persistence.string("download_quality", "LOSSLESS")) }
     var trayIconEnabled by remember { mutableStateOf(persistence.boolean("tray_icon", true)) }
@@ -1258,25 +1280,25 @@ fun BitChordDesktopApp() {
             DesktopDownloadQueue.cancel(song.videoId)
             return
         }
-        if (song.videoId in downloads.map(Song::videoId) || song.localPath != null) return
         DesktopDownloadQueue.enqueue(song)
     }
 
     /** Deletes the file a download saved and forgets the record. */
     fun removeDownload(song: Song) {
         scope.launch {
-            withContext(Dispatchers.IO) { DesktopDownloadManager.delete(song) }
-            downloads = downloads.filterNot { it.videoId == song.videoId }
-            persistence.saveDownloads(downloads)
+            val removed = withContext(Dispatchers.IO) {
+                if (DesktopDownloadManager.delete(song) || !DesktopDownloadManager.isSaved(song)) {
+                    DesktopDownloadQueue.forget(song.videoId)
+                    true
+                } else false
+            }
+            if (!removed) DesktopPlayerHost.showMessage(DesktopStrings["d_download_delete_failed", "Could not delete this download. Check the file permissions and try again."])
         }
     }
 
     /** Everything on a page, in the order it is listed. */
     fun downloadAll(songs: List<Song>) {
-        val have = downloads.map(Song::videoId).toSet()
-        DesktopDownloadQueue.enqueueAll(
-            songs.filterNot { it.videoId in have || it.localPath != null },
-        )
+        DesktopDownloadQueue.enqueueAll(songs)
     }
 
     /** Keeps a station queued ahead of whatever is playing. */
@@ -1768,8 +1790,7 @@ fun BitChordDesktopApp() {
                 persistence.saveString("playback_speed", playbackSpeed.toString())
             },
             onVolumeChanged = { value ->
-                volume = value.toFloat().coerceIn(0.0f, 1.0f)
-                persistence.saveString("volume", volume.toString())
+                setVolumeFromUser(value.toFloat())
             },
             onSeek = { positionMs ->
                 if (radioPlayer.state.value.station == null && !DesktopListenTogether.state.value.controlsLocked) {
@@ -2957,8 +2978,7 @@ fun BitChordDesktopApp() {
             DesktopTrackLog.log(
                 "downloads: ${downloads.size - onDisk.size} recorded file(s) are gone; forgetting them",
             )
-            downloads = onDisk
-            persistence.saveDownloads(onDisk)
+            withContext(Dispatchers.IO) { DesktopDownloadQueue.reconcile() }
         }
         loadHome()
     }
@@ -2975,14 +2995,7 @@ fun BitChordDesktopApp() {
         DesktopAppUiHost.downloaded.value = downloads.mapTo(HashSet(), Song::videoId)
     }
 
-    // What reached disk goes into the library's own record, which is what the Downloads page and
-    // every row's tick read from.
-    LaunchedEffect(Unit) {
-        DesktopDownloadQueue.finished.collect { saved ->
-            downloads = (listOf(saved) + downloads.filterNot { it.videoId == saved.videoId }).take(200)
-            persistence.saveDownloads(downloads)
-        }
-    }
+    // The queue records completion before notifying UI; inventory survives absent/slow collectors.
 
     // The charts are period-filtered at read time, so a different period is a different read.
     LaunchedEffect(replayPeriod) {
@@ -3416,10 +3429,7 @@ fun BitChordDesktopApp() {
             DesktopPlayerSettings.smartTransitionWindow.value = mirror.smartTransitionWindow
             DesktopPlayerSettings.lyricsSourceOrder.value = mirror.lyricsSourceOrder
             DesktopPlayerHost.volumeLevel.value = mirror.volume
-            DesktopPlayerHost.onVolumeChange = {
-                volume = it
-                persistence.saveString("volume", it.toString())
-            }
+            DesktopPlayerHost.onVolumeChange = ::setVolumeFromUser
         }
     }
 
@@ -3562,6 +3572,11 @@ fun BitChordDesktopApp() {
         partySyncHolder[0]?.onLocalIntent()
     }
 
+    val applicationFocus = remember { FocusRequester() }
+    LaunchedEffect(overlays.quickSearch) {
+        if (!overlays.quickSearch) applicationFocus.requestFocus()
+    }
+
     // The accent the theme below is built from: a colour from Settings, or the playing cover's.
     DesktopAccentSource(selectedSong?.thumbnailUrl)
 
@@ -3584,38 +3599,8 @@ fun BitChordDesktopApp() {
             LocalLyricsFontFamily provides lyricsFont,
             LocalDesktopMenuSlot provides menuSlot,
         ) {
-            DesktopFrame(
-                // The phone's page is black, not the near-black of its cards.
-                containerColor = DesktopBackground,
-                // The list the page is scrolling, so the frame can hang one overlay bar at the edge
-                // of the page area rather than every page asking for its own. Ordered the same way
-                // as the content `when` that picks the page below it, so the bar always follows the
-                // list actually shown. The pages that build their list inside a scaffold of their
-                // own — an artist, a release, history — are left out here and carry the bar with
-                // the scaffold.
-                pageScroll = when {
-                    overlays.settingsPage != null -> settingsListState
-                    overlays.replay -> replayListState
-                    openedArtist != null || openedCollection != null -> null
-                    selectedMoodGenre != null -> moodGenreListState
-                    destination == DesktopDestination.LISTEN_NOW -> homeListState
-                    destination == DesktopDestination.EXPLORE -> exploreListState
-                    destination == DesktopDestination.LIBRARY && libraryShowAll == null -> libraryListState
-                    else -> null
-                },
-                // One backdrop for the whole window, so every page — not just Replay — sits on
-                // the colour of what is playing. Off in Appearance brings the plain surface back.
-                backdrop = { transparentBase ->
-                    val ambientArtworkUrl = replaySummary.songs.firstOrNull()?.song?.thumbnailUrl
-                        .takeIf { overlays.replay }
-                        ?: selectedSong?.thumbnailUrl.takeIf { ambientBackdrop }
-                    DesktopPageBackdrop(
-                        artworkUrl = ambientArtworkUrl,
-                        transparentBase = transparentBase,
-                    )
-                },
-                modifier = Modifier.onPreviewKeyEvent { event ->
-                    if (event.type != KeyEventType.KeyUp) return@onPreviewKeyEvent false
+            val handleWindowKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = windowKey@{ event ->
+                    if (event.type != KeyEventType.KeyUp) return@windowKey false
                     when {
                         event.key == Key.MediaPlayPause -> {
                             if (selectedSong != null || radioPlayer.state.value.station != null) togglePlayPauseFromUser()
@@ -3736,7 +3721,44 @@ fun BitChordDesktopApp() {
                         }
                         else -> false
                     }
+            }
+            DisposableEffect(handleWindowKey) {
+                DesktopWindowKeys.handler = handleWindowKey
+                onDispose {
+                    if (DesktopWindowKeys.handler === handleWindowKey) DesktopWindowKeys.handler = null
+                }
+            }
+            DesktopFrame(
+                // The phone's page is black, not the near-black of its cards.
+                containerColor = DesktopBackground,
+                // The list the page is scrolling, so the frame can hang one overlay bar at the edge
+                // of the page area rather than every page asking for its own. Ordered the same way
+                // as the content `when` that picks the page below it, so the bar always follows the
+                // list actually shown. The pages that build their list inside a scaffold of their
+                // own — an artist, a release, history — are left out here and carry the bar with
+                // the scaffold.
+                pageScroll = when {
+                    overlays.settingsPage != null -> settingsListState
+                    overlays.replay -> replayListState
+                    openedArtist != null || openedCollection != null -> null
+                    selectedMoodGenre != null -> moodGenreListState
+                    destination == DesktopDestination.LISTEN_NOW -> homeListState
+                    destination == DesktopDestination.EXPLORE -> exploreListState
+                    destination == DesktopDestination.LIBRARY && libraryShowAll == null -> libraryListState
+                    else -> null
                 },
+                // One backdrop for the whole window, so every page — not just Replay — sits on
+                // the colour of what is playing. Off in Appearance brings the plain surface back.
+                backdrop = { transparentBase ->
+                    val ambientArtworkUrl = replaySummary.songs.firstOrNull()?.song?.thumbnailUrl
+                        .takeIf { overlays.replay }
+                        ?: selectedSong?.thumbnailUrl.takeIf { ambientBackdrop }
+                    DesktopPageBackdrop(
+                        artworkUrl = ambientArtworkUrl,
+                        transparentBase = transparentBase,
+                    )
+                },
+                modifier = Modifier.focusRequester(applicationFocus).focusable(),
                 topBar = { compact ->
                     DesktopAppleFloatingPlayer(
                         song = radioSong ?: selectedSong,
@@ -3768,10 +3790,7 @@ fun BitChordDesktopApp() {
                         // A second click on the same button puts the column away, as in Apple Music.
                         onOpenLyrics = { overlays.toggleSidePanel(DesktopSidePanel.LYRICS) },
                         onOpenQueue = { overlays.toggleSidePanel(DesktopSidePanel.QUEUE) },
-                        onVolumeChange = {
-                            volume = it
-                            persistence.saveString("volume", it.toString())
-                        },
+                        onVolumeChange = ::setVolumeFromUser,
                         onOpenAudioOutput = { overlays.audioOutput = true },
                         sidePanel = overlays.sidePanel,
                         liveRadio = liveRadio,
@@ -4015,26 +4034,7 @@ fun BitChordDesktopApp() {
                                 overlays.nowPlaying = false
                             },
                         )
-                        val message by DesktopPlayerHost.messages.collectAsState()
-                        LaunchedEffect(message) {
-                            if (message != null) {
-                                delay(2_500)
-                                DesktopPlayerHost.messages.value = null
-                            }
-                        }
-                        message?.let { text ->
-                            Text(
-                                text = text,
-                                color = Color.White,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = 36.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Color.Black.copy(alpha = 0.72f))
-                                    .padding(horizontal = 18.dp, vertical = 10.dp),
-                            )
-                        }
+
                     }
                     if (overlays.accounts) {
                         DesktopAccountSelector(
@@ -4234,6 +4234,30 @@ fun BitChordDesktopApp() {
                             confirmButton = { TextButton(onClick = { appleActionError = null }) { Text(DesktopStrings["d_ok", "OK"]) } },
                         )
                     }
+                    availableUpdate?.let { update ->
+                        AlertDialog(
+                            onDismissRequest = { availableUpdate = null },
+                            title = { Text(DesktopStrings["d_update_available", "BitChord update available"]) },
+                            text = {
+                                Text(
+                                    DesktopStrings["d_update_description", "Version {version} is available. Open the release page to download it."]
+                                        .replace("{version}", update.version),
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    DesktopExternalLinks.open(update.downloadUrl ?: update.releaseUrl)
+                                        .onSuccess { availableUpdate = null }
+                                        .onFailure { appleActionError = it.message ?: "Could not open the release page" }
+                                }) { Text(DesktopStrings["d_update_download", "Open download"]) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { availableUpdate = null }) {
+                                    Text(DesktopStrings["d_update_later", "Later"])
+                                }
+                            },
+                        )
+                    }
                     if (overlays.lastfmLogin) {
                         DesktopLastfmLoginDialog(onDismiss = { overlays.lastfmLogin = false })
                     }
@@ -4262,6 +4286,7 @@ fun BitChordDesktopApp() {
                     lyricMeaningRequest?.let { request ->
                         DesktopLyricMeaningDialog(request, onDismiss = { lyricMeaningRequest = null })
                     }
+                    DesktopMessageOverlay()
                 },
             ) { contentPadding ->
                 // Desktop pages start at the same top edge as Library. Only preserve space for the
@@ -4588,6 +4613,12 @@ fun BitChordDesktopApp() {
                                     onOpenReplay = {
                                         overlays.settingsPage = null
                                         overlays.replay = true
+                                    },
+                                    onSettingsRestored = {
+                                        radioPlayer.release()
+                                        playbackEngine.shutdown()
+                                        DesktopWindowsMedia.stop()
+                                        exitProcess(0)
                                     },
                                 )
                                 DesktopSettingsPage.EQUALIZER -> DesktopEqualizerDialog(onDismiss = ::goBack)
@@ -6063,12 +6094,11 @@ private fun DesktopSettingsScreen(
     onOpenIntegrations: () -> Unit,
     onOpenLicenses: () -> Unit,
     onOpenReplay: () -> Unit,
+    onSettingsRestored: () -> Unit,
 ) {
+    val backupActions = rememberDesktopBackupActions(onSettingsRestored)
     var editingSource by remember { mutableStateOf<DesktopSourceConfig?>(null) }
-    var backupMessage by remember { mutableStateOf<String?>(null) }
-    var backupFailed by remember { mutableStateOf(false) }
     var signatureDialogOpen by remember { mutableStateOf(false) }
-    val backupScope = rememberCoroutineScope()
     val sourceProbeKey = sourceConfigs
         .filter { it.kind.needsServer && it.isComplete }
         .joinToString { "${it.id}@${it.baseUrl}" }
@@ -6464,6 +6494,14 @@ private fun DesktopSettingsScreen(
                         DesktopAccentSetting(accentTitle, accentSubtitle)
                     }
                     val reduceDynamicBlur by DesktopAppearanceSettings.reduceDynamicBlur.collectAsState()
+                    val reduceAnimation by DesktopAppearanceSettings.reduceAnimation.collectAsState()
+                    SettingsToggle(
+                        BitChordIcons.EyeOff,
+                        DesktopStrings["reduce_animation", "Reduce animation"],
+                        DesktopStrings["d_reduce_motion_subtitle", "Use less motion in the player and lyrics"],
+                        reduceAnimation,
+                        DesktopAppearanceSettings::setReduceAnimation,
+                    )
                     SettingsToggle(
                         BitChordIcons.EyeOff,
                         DesktopStrings["reduce_dynamic_blur", "Reduce dynamic blur"],
@@ -6687,24 +6725,8 @@ private fun DesktopSettingsScreen(
                         },
                         onClick = { signatureDialogOpen = true },
                     )
-                    SettingsRow(
-                        BitChordIcons.Archive,
-                        DesktopStrings["d_back_up_settings", "Back up settings"],
-                        DesktopStrings["d_writes_your_preferences_to_a_json_file", "Writes your preferences to a JSON file in Downloads"],
-                    ) {
-                        backupScope.launch {
-                            val result = withContext(Dispatchers.IO) { runCatching { DesktopBackup.export() } }
-                            backupFailed = result.isFailure
-                            backupMessage = result.fold(
-                                onSuccess = { file ->
-                                    DesktopStrings.format("d_backup_saved_to", file.absolutePath, fallback = "Saved to %1\$s")
-                                },
-                                onFailure = { error ->
-                                    error.message ?: error.javaClass.simpleName
-                                },
-                            )
-                        }
-                    }
+                    DesktopBackupSettings(backupActions)
+
                 }
             }
             if (section == DesktopSettingsGroup.AUDIO) item {
@@ -6906,9 +6928,7 @@ private fun DesktopSettingsScreen(
             onTest = onTestSource,
         )
     }
-    backupMessage?.let { message ->
-        DesktopBackupDialog(message = message, failed = backupFailed) { backupMessage = null }
-    }
+    DesktopBackupDialogs(backupActions)
     if (signatureDialogOpen) {
         DesktopTextValueDialog(
             title = DesktopStrings["d_artist_signature_service", "Artist signature service"],
@@ -8226,7 +8246,7 @@ private fun DesktopSongRow(
                     )
                 }
             } else {
-                IconButton(onClick = { if (!downloaded) onDownload(song) }) {
+                IconButton(onClick = { onDownload(song) }) {
                     Icon(
                         imageVector = if (downloaded) BitChordIcons.Download else BitChordIcons.Download,
                         contentDescription = if (downloaded) "Downloaded" else "Download",
@@ -8622,7 +8642,7 @@ private fun SettingsToggle(
 }
 
 @Composable
-private fun SettingsRow(
+internal fun SettingsRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     subtitle: String,
