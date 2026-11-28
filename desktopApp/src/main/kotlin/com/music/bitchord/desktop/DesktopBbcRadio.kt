@@ -75,7 +75,7 @@ internal object DesktopBbcRadio {
 
     private const val STREAM_ROOT = "https://as-hls-ww-live.akamaized.net"
     private const val FEED_ROOT = "https://rms.api.bbc.co.uk/v2"
-    private const val USER_AGENT = "BitChord-Desktop/1.8 (https://github.com/jackychan4891/BitChord-PC-Continued)"
+    private const val USER_AGENT = "BitChord-Desktop/2.0 (https://github.com/thamaago/BitChord-PC-Next)"
 
     /** Now playing is refreshed on the feed's own cadence; a day's schedule changes far less. */
     private const val TRACK_TTL_MILLIS = 45_000L

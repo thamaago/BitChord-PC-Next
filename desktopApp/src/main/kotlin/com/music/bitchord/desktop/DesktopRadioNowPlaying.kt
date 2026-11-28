@@ -42,7 +42,7 @@ internal object DesktopRadioNowPlaying {
     /** The block straight after the headers is often still empty, so a few are read across. */
     private const val ICY_BLOCKS = 4
 
-    private const val USER_AGENT = "BitChord-Desktop/1.8 (https://github.com/jackychan4891/BitChord-PC-Continued)"
+    private const val USER_AGENT = "BitChord-Desktop/2.0 (https://github.com/thamaago/BitChord-PC-Next)"
 
     private val client: HttpClient = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(8))

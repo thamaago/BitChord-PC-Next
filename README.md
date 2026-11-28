@@ -4,27 +4,26 @@
 
 <img src="Logo.png" alt="BitChord app icon" width="168" />
 
-# BitChord for PC
+# BitChord-PC-Next
 
-### A YouTube Music desktop client, dressed by Apple Music
+### A YouTube Music desktop workstation, powered by the SonicDeck design system
 
 A desktop player for Windows, macOS and Linux —
-inspired by Apple Music's design, with support for lossless sources, local libraries,
-beat-matched Automix and word-synced lyrics.
+uniting Winamp's tactile precision (Top LCD Transport Deck, 16/24-band Spectrum Analyzer, Graphic EQ, Mini & Windowshade Mode), Zune's editorial typography (`Mulish`), and iTunes' 3-pane library (Cover Flow & sortable track table), with support for lossless sources, local libraries, beat-matched Automix and word-synced lyrics.
 
 This fork targets **desktop use**. The active build contains `desktopApp` and its
 shared JVM modules; it does not require an Android SDK or build APKs.
 
 <br/>
 
-[![Latest release](https://img.shields.io/github/v/release/jackychan4891/BitChord-PC-Continued?style=for-the-badge&labelColor=0d1117&color=a855f7)](https://github.com/jackychan4891/BitChord-PC-Continued/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/jackychan4891/BitChord-PC-Continued/total?style=for-the-badge&labelColor=0d1117&color=a855f7)](https://github.com/jackychan4891/BitChord-PC-Continued/releases)
-[![License](https://img.shields.io/github/license/jackychan4891/BitChord-PC-Continued?style=for-the-badge&labelColor=0d1117&color=a855f7)](LICENSE)
-[![Windows](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078d4?style=for-the-badge&labelColor=0d1117)](https://github.com/jackychan4891/BitChord-PC-Continued/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/thamaago/BitChord-PC-Next?style=for-the-badge&labelColor=170B0C&color=FB5474)](https://github.com/thamaago/BitChord-PC-Next/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/thamaago/BitChord-PC-Next/total?style=for-the-badge&labelColor=170B0C&color=FB5474)](https://github.com/thamaago/BitChord-PC-Next/releases)
+[![License](https://img.shields.io/github/license/thamaago/BitChord-PC-Next?style=for-the-badge&labelColor=170B0C&color=64DD90)](LICENSE)
+[![Windows](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-FB5474?style=for-the-badge&labelColor=170B0C)](https://github.com/thamaago/BitChord-PC-Next/releases/latest)
 
 <br/>
 
-<a href="https://github.com/jackychan4891/BitChord-PC-Continued/releases/latest"><img src="https://img.shields.io/badge/Download_for_Windows-Installer-8b5cf6?style=for-the-badge&logo=windows&logoColor=white&labelColor=0d1117" alt="Download for Windows" height="46" /></a>
+<a href="https://github.com/thamaago/BitChord-PC-Next/releases/latest"><img src="https://img.shields.io/badge/Download_for_Windows-Installer-FB5474?style=for-the-badge&logo=windows&logoColor=white&labelColor=170B0C" alt="Download for Windows" height="46" /></a>
 
 <br/>
 
@@ -92,14 +91,12 @@ shared JVM modules; it does not require an Android SDK or build APKs.
 - **Local library** — bring in music you already own.
 - **SponsorBlock** — skips non-music segments.
 
-#### Apple Music-style interface
-- **Listen Now, New, Moods, Radio, Charts, Library, Search** — the web player's layout, shelves,
-  tile shapes and typography, rebuilt in Compose.
-- **Animated release artwork** — Apple Music's own motion covers on artist pages and the player.
-- **Full-screen player** — artwork left, transport centred, live lyrics right.
-- **Mini player** — frosted, artwork-driven, with progress and quick controls.
-- **Artist pages** — Apple's discography shelves, tour dates, and the artist's own
-  signature at the foot of the page where one is on file.
+#### SonicDeck Workstation Interface
+- **3-Pane Desktop Shell** — persistent **Top Integrated Transport & Digital LCD Deck** (`FLAC/KBPS/KHZ` telemetry), **220dp Left Sidebar**, and **320dp Right Audio Rack**.
+- **Right Audio Rack** — live 16-band phosphor **Spectrum Analyzer**, **Graphic Equalizer** with presets, and **Up Next Queue / Lyrics** switcher.
+- **Cover Flow & Sortable Library** — toggle between Cover Flow and Album Grid, plus an iTunes-style sortable track table.
+- **Now Playing & Visualizer** — 24-band stereo spectrum & synced lyrics modes with tactile bottom transport dock.
+- **Mini & Windowshade Mode** — compact foldable player bar with 6-band mini spectrum and phosphor timecode.
 - **Window snapping** and borderless full-screen.
 - **Keyboard-adjustable playback and volume sliders**, plus reduced-animation and
   reduced-blur preferences.
@@ -139,14 +136,13 @@ shared JVM modules; it does not require an Android SDK or build APKs.
 
 <h2><a id="install"></a>Install</h2>
 
-<a href="https://github.com/jackychan4891/BitChord-PC-Continued/releases/latest"><img src="https://img.shields.io/badge/Download_BitChord_for_Windows-8b5cf6?style=for-the-badge&logo=windows&logoColor=white&labelColor=0d1117" alt="Download for Windows" height="46" /></a>
+<a href="https://github.com/thamaago/BitChord-PC-Next/releases/latest"><img src="https://img.shields.io/badge/Download_BitChord_for_Windows-FB5474?style=for-the-badge&logo=windows&logoColor=white&labelColor=170B0C" alt="Download for Windows" height="46" /></a>
 
 </div>
 
-1. Open the [latest release](https://github.com/jackychan4891/BitChord-PC-Continued/releases/latest).
-2. Download **`BitChord-<version>-windows-x64-setup.exe`** (installer) or
-   **`BitChord-<version>-windows-x64.msi`** (Windows Installer package), or
-   **`BitChord-<version>-windows-x64-portable.zip`** for a self-contained portable copy.
+1. Open the [latest release](https://github.com/thamaago/BitChord-PC-Next/releases/latest).
+2. Download **`BitChord-<version>-windows-x64-setup.exe`** (installer),
+   **`BitChord-<version>-windows-x64.msi`**, or **`BitChord-<version>-windows-x64-portable.zip`** (portable).
 3. Run the installer to install per user and add a Start-menu entry.
 
 For the portable ZIP, extract the archive and run **`BitChord.exe`**. It includes its own Java
@@ -197,7 +193,7 @@ All Gradle work is done from the repository root:
 ./gradlew :desktopApp:packageExe :desktopApp:packageMsi
 ```
 
-Stamp a version with `-Pbitchord.version=1.8.30`. Platform notes for Linux and macOS,
+Stamp a version with `-Pbitchord.version=2.0.0`. Platform notes for Linux and macOS,
 including the libraries Compose Desktop needs and the packaging targets for each
 platform, are in [DESKTOP.md](DESKTOP.md). The release-file naming rules the in-app
 update check depends on are in [docs/DESKTOP_RELEASES.md](docs/DESKTOP_RELEASES.md).
@@ -242,10 +238,9 @@ installer and long-session validation.
 
 </div>
 
-BitChord for PC is built on [BitChord](https://github.com/kushagrasinghx/BitChord) by
-Kushagra Singh (GPLv3). The original Android client, its shared modules and its playback
-engine are his work; this repository adds the desktop application and its Apple Music-style
-interface.
+BitChord-PC-Next is built on [BitChord](https://github.com/kushagrasinghx/BitChord) by
+Kushagra Singh (GPLv3) and [BitChord-PC-Continued](https://github.com/jackychan4891/BitChord-PC-Continued).
+This repository introduces the **SonicDeck** retro-modern desktop workstation interface and ongoing PC maintenance.
 
 - Lyrics providers: [LRCLIB](https://lrclib.net), [BiniLyrics](https://github.com/binimum),
   [BetterLyrics](https://github.com/better-lyrics/better-lyrics),

@@ -30,7 +30,7 @@ import java.util.Locale
  */
 internal object DesktopGenius {
 
-    private const val USER_AGENT = "BitChord-Desktop/1.8 (https://github.com/jackychan4891/BitChord-PC-Continued)"
+    private const val USER_AGENT = "BitChord-Desktop/2.0 (https://github.com/thamaago/BitChord-PC-Next)"
     private const val CACHE_SIZE = 64
 
     /** Long enough for a whole description, short enough that the panel stays a panel. */

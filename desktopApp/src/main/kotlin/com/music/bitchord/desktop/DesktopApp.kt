@@ -6953,14 +6953,14 @@ private fun DesktopSettingsScreen(
 /** The line at the foot of the settings sheet, as Android has it. */
 @Composable
 private fun DesktopSettingsFooter(onLicenses: () -> Unit) {
-    val version = remember { System.getProperty("bitchord.version") ?: "1.8-beta1" }
+    val version = remember { System.getProperty("bitchord.version") ?: "2.0.0" }
     val linkStyles = TextLinkStyles(
         style = SpanStyle(color = DesktopAccent, textDecoration = TextDecoration.Underline),
     )
     Text(
         text = buildAnnotatedString {
             append("bitchord $version  ")
-            withLink(LinkAnnotation.Url("https://github.com/jackychan4891/BitChord-PC-Continued", linkStyles)) {
+            withLink(LinkAnnotation.Url("https://github.com/thamaago/BitChord-PC-Next", linkStyles)) {
                 append("GitHub")
             }
             append("  ")

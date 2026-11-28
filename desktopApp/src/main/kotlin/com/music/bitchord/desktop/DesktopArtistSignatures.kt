@@ -86,7 +86,7 @@ internal fun signatureRequestUrl(endpoint: String, encodedName: String): String 
 /** A handwritten signature for an artist, from the signature service configured in Settings. */
 internal object DesktopArtistSignatures {
 
-    private const val USER_AGENT = "BitChord-Desktop/1.8 (https://github.com/jackychan4891/BitChord-PC-Continued)"
+    private const val USER_AGENT = "BitChord-Desktop/2.0 (https://github.com/thamaago/BitChord-PC-Next)"
     private const val CACHE_SIZE = 64
 
     private class Entry(val image: ImageBitmap?, val time: Long = System.currentTimeMillis()) {
