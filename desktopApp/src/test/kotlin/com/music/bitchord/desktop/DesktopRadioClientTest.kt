@@ -43,10 +43,10 @@ class DesktopRadioClientTest {
 
     @Test
     fun radioPageKeepsOnlyFreeStations() {
-        val shelves = DesktopRadioClient.freeShelves(listOf(
+        val shelves = listOf(
             HomeShelf("Live", listOf(item("ra.978194965"), item("ra.unknown"))),
             HomeShelf("Shows", listOf(item("ra.1", DesktopAppleBrowseClient.PAGE_PREFIX))),
-        ))
+        ).mapNotNull(DesktopRadioClient::playableStations)
         assertEquals(1, shelves.size)
         assertEquals(1, shelves.single().items.size)
     }

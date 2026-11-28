@@ -50,8 +50,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-internal val DesktopAppleText = Color.White.copy(alpha = 0.92f)
-internal val DesktopAppleSecondary = Color(0xFFAAAAAD)
+internal val DesktopAppleText = SonicDeckColors.OnSurface
+internal val DesktopAppleSecondary = SonicDeckColors.OnSurfaceVariant
 
 /**
  * Apple's own wash for an artist page, kept dark.

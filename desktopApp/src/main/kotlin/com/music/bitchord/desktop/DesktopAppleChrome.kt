@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -75,6 +76,7 @@ internal fun DesktopAppleSidebar(
     onOpenAllPlaylists: () -> Unit,
     onOpenAccountPlaylist: (ShelfItem) -> Unit,
     onOpenLocalPlaylist: (DesktopPlaylist) -> Unit,
+    onCreatePlaylist: (() -> Unit)? = null,
     onOpenSettings: () -> Unit,
     signedIn: Boolean,
     accountAvatar: String?,
@@ -86,8 +88,6 @@ internal fun DesktopAppleSidebar(
     val inlineCaption = DesktopPlatform.drawsOwnWindowFrame
     val hidden by DesktopSidebarVisibility.hidden.collectAsState()
     val collapsed by DesktopSidebarVisibility.collapsed.collectAsState()
-    // The copy below comes from DesktopStrings rather than Compose resources, so nothing in this
-    // scope would otherwise notice the language changing.
     DesktopStrings.language.collectAsState()
     if (collapsed) {
         DesktopAppleSidebarRail(
@@ -104,14 +104,11 @@ internal fun DesktopAppleSidebar(
         return
     }
     Column(
-        Modifier.width(260.dp).fillMaxHeight().background(Color(0x99262628))
-            .border(0.5.dp, Color.White.copy(alpha = 0.05f)),
+        Modifier.width(220.dp).fillMaxHeight().background(SonicDeckColors.SurfaceLow)
+            .border(1.dp, SonicDeckColors.OutlineVariant),
     ) {
-        // The sidebar owns the caption row when the app draws the frame and the system title bar is
-        // off, so it carries the buttons and the collapse control. With a title bar above it, the
-        // control moves down to the footer rather than leaving an empty band.
         if (inlineCaption) {
-            Box(Modifier.fillMaxWidth().height(40.dp)) {
+            Box(Modifier.fillMaxWidth().height(36.dp)) {
                 DesktopTitleBarDragArea(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().padding(start = 10.dp), contentAlignment = Alignment.CenterStart) { DesktopWindowButtons() }
                 }
@@ -120,45 +117,45 @@ internal fun DesktopAppleSidebar(
                 }
             }
         }
-        Column(Modifier.fillMaxWidth().weight(1f).padding(start = 16.dp, top = if (inlineCaption) 0.dp else 8.dp, end = 16.dp)) {
-            // The app's mark, left-aligned with the glyph column below it.
-            Image(
-                painterResource(Res.drawable.logo_mark),
-                "BitChord",
-                Modifier.padding(start = 4.dp, top = 8.dp, bottom = 14.dp).size(30.dp, 23.dp),
-            )
-            DesktopSidebarItem(BitChordIcons.Search, DesktopDestination.SEARCH.label, destination == DesktopDestination.SEARCH) { onDestinationSelected(DesktopDestination.SEARCH) }
+        Column(Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, top = if (inlineCaption) 4.dp else 12.dp, end = 12.dp)) {
+            DesktopSidebarSection(DesktopStrings["library", "LIBRARY"].uppercase())
+            DesktopSidebarItem(BitChordIcons.Library, DesktopDestination.LIBRARY.label, destination == DesktopDestination.LIBRARY && libraryShelf == null) { onDestinationSelected(DesktopDestination.LIBRARY) }
             DesktopSidebarItem(BitChordIcons.Home, DesktopDestination.LISTEN_NOW.label, destination == DesktopDestination.LISTEN_NOW) { onDestinationSelected(DesktopDestination.LISTEN_NOW) }
             DesktopSidebarItem(BitChordIcons.Explore, DesktopDestination.EXPLORE.label, destination == DesktopDestination.EXPLORE) { onDestinationSelected(DesktopDestination.EXPLORE) }
-            Spacer(Modifier.height(24.dp))
-            DesktopSidebarSection(DesktopStrings["library", "Library"])
-            if ("dest:HISTORY" !in hidden) DesktopSidebarItem(BitChordIcons.Clock, DesktopDestination.HISTORY.label, destination == DesktopDestination.HISTORY,
-                onHide = { DesktopSidebarVisibility.hide("dest:HISTORY", DesktopDestination.HISTORY.label) }) { onDestinationSelected(DesktopDestination.HISTORY) }
-            // The four shortcuts are the page's own shelf list, so they hide like destinations do.
-            // The shelf itself is named in English — only the copy shown to the user is translated.
-            if ("shelf:Artists" !in hidden) DesktopSidebarItem(BitChordIcons.Mic, DesktopStrings["artists", "Artists"], destination == DesktopDestination.LIBRARY && libraryShelf == "Artists",
-                onHide = { DesktopSidebarVisibility.hide("shelf:Artists", DesktopStrings["artists", "Artists"]) }) { onOpenLibraryShelf("Artists") }
+            DesktopSidebarItem(BitChordIcons.Search, DesktopDestination.SEARCH.label, destination == DesktopDestination.SEARCH) { onDestinationSelected(DesktopDestination.SEARCH) }
             if ("shelf:Albums" !in hidden) DesktopSidebarItem(BitChordIcons.Album, DesktopStrings["albums", "Albums"], destination == DesktopDestination.LIBRARY && libraryShelf == "Albums",
                 onHide = { DesktopSidebarVisibility.hide("shelf:Albums", DesktopStrings["albums", "Albums"]) }) { onOpenLibraryShelf("Albums") }
-            if ("shelf:Songs" !in hidden) DesktopSidebarItem(BitChordIcons.MusicNote, DesktopStrings["songs", "Songs"], destination == DesktopDestination.LIBRARY && libraryShelf == "Songs",
-                onHide = { DesktopSidebarVisibility.hide("shelf:Songs", DesktopStrings["songs", "Songs"]) }) { onOpenLibraryShelf("Songs") }
-            if ("shelf:Made for You" !in hidden) DesktopSidebarItem(BitChordIcons.Person, DesktopStrings["d_made_for_you", "Made for You"], destination == DesktopDestination.LIBRARY && libraryShelf == "Made for You",
-                onHide = { DesktopSidebarVisibility.hide("shelf:Made for You", DesktopStrings["d_made_for_you", "Made for You"]) }) { onOpenLibraryShelf("Made for You") }
+            if ("shelf:Artists" !in hidden) DesktopSidebarItem(BitChordIcons.Mic, DesktopStrings["artists", "Artists"], destination == DesktopDestination.LIBRARY && libraryShelf == "Artists",
+                onHide = { DesktopSidebarVisibility.hide("shelf:Artists", DesktopStrings["artists", "Artists"]) }) { onOpenLibraryShelf("Artists") }
+            if ("dest:HISTORY" !in hidden) DesktopSidebarItem(BitChordIcons.Clock, DesktopDestination.HISTORY.label, destination == DesktopDestination.HISTORY,
+                onHide = { DesktopSidebarVisibility.hide("dest:HISTORY", DesktopDestination.HISTORY.label) }) { onDestinationSelected(DesktopDestination.HISTORY) }
             val downloads by DesktopDownloadQueue.active.collectAsState()
             val downloadsLabel = DesktopStrings["downloads", "Downloads"]
             if ("dest:DOWNLOADS" !in hidden) DesktopSidebarItem(BitChordIcons.Download, if (downloads.isEmpty()) downloadsLabel else "$downloadsLabel · ${downloads.size}", destination == DesktopDestination.DOWNLOADS,
                 iconSize = DesktopLucideGlyph,
                 onHide = { DesktopSidebarVisibility.hide("dest:DOWNLOADS", downloadsLabel) }) { onDestinationSelected(DesktopDestination.DOWNLOADS) }
-            if ("dest:LOCAL_MUSIC" !in hidden) DesktopSidebarItem(BitChordIcons.Library, DesktopDestination.LOCAL_MUSIC.label, destination == DesktopDestination.LOCAL_MUSIC,
+            if ("dest:LOCAL_MUSIC" !in hidden) DesktopSidebarItem(BitChordIcons.MusicNote, DesktopDestination.LOCAL_MUSIC.label, destination == DesktopDestination.LOCAL_MUSIC,
                 onHide = { DesktopSidebarVisibility.hide("dest:LOCAL_MUSIC", DesktopDestination.LOCAL_MUSIC.label) }) { onDestinationSelected(DesktopDestination.LOCAL_MUSIC) }
-            Spacer(Modifier.height(24.dp))
-            DesktopSidebarSection(DesktopStrings["playlists", "Playlists"])
+
+            Spacer(Modifier.height(20.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(end = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DesktopSidebarSection(DesktopStrings["playlists", "PLAYLISTS"].uppercase())
+                if (onCreatePlaylist != null) {
+                    Box(
+                        Modifier.size(22.dp).clip(SonicDeckShapes.Sm).clickable(onClick = onCreatePlaylist),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(BitChordIcons.Plus, "Create playlist", tint = SonicDeckColors.Outline, modifier = Modifier.size(15.dp))
+                    }
+                }
+            }
             val playlistsState = rememberLazyListState()
             AppleScrollbarBox(playlistsState, Modifier.fillMaxWidth().weight(1f)) {
                 LazyColumn(Modifier.fillMaxSize(), state = playlistsState, contentPadding = PaddingValues(bottom = 12.dp)) {
-                    // The section heads with the whole list rather than with its members, the way the
-                    // site's does: one grid of every playlist, the account's and this computer's.
-                    // The shelf it opens is named in English, like the shortcuts above it.
                     item(key = "all-playlists") {
                         DesktopSidebarItem(BitChordIcons.Library, DesktopStrings["d_all_playlists", "All Playlists"], destination == DesktopDestination.LIBRARY && libraryShelf == "Playlists") {
                             onOpenAllPlaylists()
@@ -175,7 +172,7 @@ internal fun DesktopAppleSidebar(
                 }
             }
         }
-        HorizontalDivider(Modifier.padding(top = 8.dp), thickness = 0.5.dp, color = Color.White.copy(alpha = 0.08f))
+        HorizontalDivider(Modifier.padding(top = 4.dp), thickness = 1.dp, color = SonicDeckColors.OutlineVariant)
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 12.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             if (signedIn) {
                 Row(
@@ -254,8 +251,8 @@ private fun DesktopAppleSidebarRail(
     val inlineCaption = DesktopPlatform.drawsOwnWindowFrame
     DesktopStrings.language.collectAsState()
     Column(
-        Modifier.width(72.dp).fillMaxHeight().background(Color(0x99262628))
-            .border(0.5.dp, Color.White.copy(alpha = 0.05f)),
+        Modifier.width(72.dp).fillMaxHeight().background(SonicDeckColors.SurfaceLow)
+            .border(1.dp, SonicDeckColors.OutlineVariant),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (inlineCaption) {
@@ -381,152 +378,282 @@ internal fun DesktopAppleFloatingPlayer(
     sidePanel: DesktopSidePanel?,
     liveRadio: Boolean,
     onStopRadio: () -> Unit,
+    streamFormat: DesktopStreamFormat? = null,
+    onOpenSearch: (() -> Unit)? = null,
+    onToggleMiniMode: (() -> Unit)? = null,
+    rackOpen: Boolean = true,
+    onToggleRack: (() -> Unit)? = null,
 ) {
-    val mixBlend = DesktopPlayerSettings.smartMixBlend.collectAsState()
-    val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = true, slow = true)
     val currentProgress by rememberUpdatedState(progress)
-    var volumeMenu by remember { mutableStateOf(false) }
-    // Recompose when the app language changes; see the note in DesktopAppleSidebar.
+    val (codecBadge, rateBadge) = remember(streamFormat) { formatSonicCodecBadge(streamFormat) }
     DesktopStrings.language.collectAsState()
-    BoxWithConstraints(Modifier.widthIn(max = 668.dp).fillMaxWidth().padding(horizontal = 6.dp)) {
-        val narrow = maxWidth < 550.dp
-        // Frosted from the page scrolling under it, the way the other floating
-        // bars are — not a blur of the sleeve, which made the pill read as a
-        // second copy of the artwork rather than a window over the app.
-        Box(
-            Modifier.fillMaxWidth().height(56.dp)
-                .shadow(20.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
-                .clip(CircleShape).desktopBarGlass(CircleShape),
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SonicDeckColors.SurfaceLow)
+            .border(1.dp, SonicDeckColors.OutlineVariant)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Brand & Transport Controls
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                Modifier.matchParentSize().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(end = 4.dp),
+            ) {
+                Box(
+                    Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(SonicDeckColors.PrimaryContainer),
+                )
+                Text(
+                    "BITCHORD",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = SonicDeckColors.OnSurface,
+                )
+            }
+            Box(Modifier.width(1.dp).height(24.dp).background(SonicDeckColors.OutlineVariant))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // The site's transport column: shuffle and the loop pin the two
-                // ends of a fixed 184px run, the skips and play sit between them.
-                // Every box is 28 square on a 6px corner with no hover fill —
-                // the glyphs alone carry the state, secondary until pressed pink.
+                SonicRoundIconButton(
+                    onClick = { onShuffleChange(!shuffle) },
+                    enabled = !liveRadio,
+                    tint = if (shuffle) SonicDeckColors.Primary else SonicDeckColors.Outline,
+                    background = Color.Transparent,
+                ) {
+                    Icon(BitChordIcons.TransportShuffle, DesktopStrings["shuffle", "Shuffle"], modifier = Modifier.size(18.dp))
+                }
+                SonicRoundIconButton(
+                    onClick = onPrevious,
+                    enabled = previousEnabled && song != null,
+                ) {
+                    Icon(BitChordIcons.TransportPrevious, DesktopStrings["widget_previous", "Previous"], modifier = Modifier.size(20.dp))
+                }
+                SonicRoundIconButton(
+                    onClick = onPlayPause,
+                    enabled = song != null,
+                    tint = SonicDeckColors.OnPrimaryContainer,
+                    background = SonicDeckColors.PrimaryContainer,
+                ) {
+                    Icon(
+                        if (isPlaying || isLoading) BitChordIcons.TransportPause else BitChordIcons.TransportPlay,
+                        if (isPlaying) DesktopStrings["pause", "Pause"] else DesktopStrings["play", "Play"],
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                SonicRoundIconButton(
+                    onClick = if (liveRadio) onStopRadio else onNext,
+                    enabled = song != null,
+                ) {
+                    Icon(
+                        if (liveRadio) BitChordIcons.Stop else BitChordIcons.TransportNext,
+                        if (liveRadio) DesktopStrings["d_stop_radio", "Stop radio"] else DesktopStrings["widget_next", "Next"],
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                SonicRoundIconButton(
+                    onClick = { onRepeatModeChange(repeatMode.next()) },
+                    enabled = !liveRadio,
+                    tint = if (repeatMode == DesktopRepeatMode.OFF) SonicDeckColors.Outline else SonicDeckColors.Tertiary,
+                    background = Color.Transparent,
+                ) {
+                    Icon(
+                        if (repeatMode == DesktopRepeatMode.ONE) BitChordIcons.TransportRepeatOne else BitChordIcons.TransportRepeat,
+                        repeatMode.menuLabel(),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+
+        // Winamp + iTunes Digital LCD Now Playing Readout
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .widthIn(min = 280.dp, max = 672.dp)
+                .clip(SonicDeckShapes.Default)
+                .background(SonicDeckColors.SurfaceLowest)
+                .border(1.dp, SonicDeckColors.OutlineVariant, SonicDeckShapes.Default)
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(SonicDeckShapes.Sm)
+                    .border(1.dp, SonicDeckColors.OutlineVariant, SonicDeckShapes.Sm)
+                    .clickable(enabled = song != null, onClick = onOpenNowPlaying),
+            ) {
+                if (song != null) {
+                    DesktopArtwork(song.thumbnailUrl, Modifier.fillMaxSize(), px = 160)
+                } else {
+                    Image(painterResource(Res.drawable.logo_mark), "BitChord", Modifier.padding(8.dp).fillMaxSize())
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(
-                    Modifier.then(if (narrow) Modifier else Modifier.width(184.dp)).padding(end = 8.dp),
+                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (!narrow) PillTransportButton({ onShuffleChange(!shuffle) }, enabled = !liveRadio) {
-                        Icon(BitChordIcons.TransportShuffle, DesktopStrings["shuffle", "Shuffle"], tint = if (shuffle) DesktopAccent else WebSecondary, modifier = Modifier.size(28.dp))
+                    Row(
+                        Modifier.weight(1f).clickable(enabled = song != null, onClick = onOpenNowPlaying),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Text(
+                            song?.title ?: "BitChord",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = SonicDeckColors.OnSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Text(
+                            song?.artist ?: DesktopStrings["d_not_playing", "Not Playing"],
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SonicDeckColors.Outline,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        PillTransportButton(onPrevious, enabled = previousEnabled && song != null) {
-                            Icon(BitChordIcons.TransportPrevious, DesktopStrings["widget_previous", "Previous"], tint = WebPrimary, modifier = Modifier.size(26.dp))
-                        }
-                        PillTransportButton(onPlayPause, enabled = song != null) {
-                            // The site keeps the pause glyph up through buffering
-                            // instead of swapping it for a spinner.
-                            Icon(if (isPlaying || isLoading) BitChordIcons.TransportPause else BitChordIcons.TransportPlay,
-                                if (isPlaying) DesktopStrings["pause", "Pause"] else DesktopStrings["play", "Play"],
-                                tint = WebPrimary, modifier = Modifier.size(28.dp))
-                        }
-                        PillTransportButton(if (liveRadio) onStopRadio else onNext, enabled = song != null) {
-                            Icon(if (liveRadio) BitChordIcons.Stop else BitChordIcons.TransportNext,
-                                if (liveRadio) DesktopStrings["d_stop_radio", "Stop radio"] else DesktopStrings["widget_next", "Next"],
-                                tint = WebPrimary, modifier = Modifier.size(if (liveRadio) 24.dp else 26.dp))
-                        }
-                    }
-                    if (!narrow) PillTransportButton({ onRepeatModeChange(repeatMode.next()) }, enabled = !liveRadio) {
-                        Icon(
-                            imageVector = if (repeatMode == DesktopRepeatMode.ONE) BitChordIcons.TransportRepeatOne else BitChordIcons.TransportRepeat,
-                            contentDescription = repeatMode.menuLabel(),
-                            tint = if (repeatMode == DesktopRepeatMode.OFF) WebSecondary else DesktopAccent,
-                            modifier = Modifier.size(28.dp),
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(start = 8.dp),
+                    ) {
+                        SonicTelemetryBadge(
+                            codecBadge,
+                            highlight = true,
+                            bordered = false,
+                            background = SonicDeckColors.SurfaceContainer,
+                        )
+                        Text(
+                            rateBadge,
+                            style = sonicMonoStyle(size = 11, color = SonicDeckColors.Outline),
+                            maxLines = 1,
                         )
                     }
                 }
-                MiniPlayerLcd(
-                    song = song,
-                    progress = { currentProgress },
-                    mixPulse = mixPulse,
-                    durationMs = durationMs,
-                    positionMs = positionMs,
-                    seekable = !liveRadio && song != null && durationMs > 0L,
-                    onSeek = onSeek,
-                    onOpenNowPlaying = onOpenNowPlaying,
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        formatSonicDuration(positionMs),
+                        style = sonicMonoStyle(size = 11, color = SonicDeckColors.Tertiary),
+                    )
+                    SonicHardwareSlider(
+                        value = currentProgress,
+                        onValueChange = { pos -> if (!liveRadio && durationMs > 0L) onSeek((pos * durationMs).toLong()) },
+                        enabled = !liveRadio && song != null && durationMs > 0L,
+                        accentColor = SonicDeckColors.PrimaryContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        formatSonicDuration(durationMs),
+                        style = sonicMonoStyle(size = 11, color = SonicDeckColors.Outline),
+                    )
+                }
+            }
+        }
+
+        // Volume, Quick Search & Mode Toggles
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                Modifier.width(116.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val volIcon = when {
+                    volume <= 0f -> Icons.AutoMirrored.Rounded.VolumeOff
+                    volume < 0.5f -> Icons.AutoMirrored.Rounded.VolumeDown
+                    else -> Icons.AutoMirrored.Rounded.VolumeUp
+                }
+                Icon(
+                    volIcon,
+                    contentDescription = "Volume",
+                    tint = SonicDeckColors.OnSurfaceVariant,
+                    modifier = Modifier.size(18.dp).clickable(onClick = onOpenAudioOutput),
+                )
+                SonicHardwareSlider(
+                    value = volume,
+                    onValueChange = onVolumeChange,
+                    accentColor = SonicDeckColors.PrimaryContainer,
                     modifier = Modifier.weight(1f),
                 )
-                Box(Modifier.width(132.dp), contentAlignment = Alignment.CenterEnd) {
-                    // The volume slider's hover has to come from the volume button
-                    // and the slider alone: hanging it off the whole row is what
-                    // made the slider cover the other buttons the moment the
-                    // pointer was anywhere near them.
-                    val volumeHover = remember { MutableInteractionSource() }
-                    val sliderHover = remember { MutableInteractionSource() }
-                    val overVolume by volumeHover.collectIsHoveredAsState()
-                    val overSlider by sliderHover.collectIsHoveredAsState()
-                    var sliderOpen by remember { mutableStateOf(false) }
-                    LaunchedEffect(overVolume, overSlider) {
-                        sliderOpen = overVolume || overSlider
-                    }
-                    val reveal by animateFloatAsState(if (sliderOpen) 1f else 0f, tween(150), label = "miniVolume")
-                    Row(
-                        Modifier.align(Alignment.CenterEnd),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        // While the slider is open it covers the other three, so
-                        // they fade under it the way the site's do.
-                        val others = Modifier.graphicsLayer { alpha = 1f - reveal }
-                        // Always drawn at full strength, with or without a song:
-                        // a star that dims or vanishes with the track makes the
-                        // pill's right end jump about as tracks come and go.
-                        PillActionButton({ if (onToggleLike != null && song != null && !liveRadio) onToggleLike.invoke() }, modifier = others) {
-                            Icon(if (liked) BitChordIcons.StarFilled else BitChordIcons.Star,
-                                if (liked) DesktopStrings["d_remove_from_favourites", "Remove from Favourites"] else DesktopStrings["d_favourite", "Favourite"],
-                                tint = if (liked) DesktopAccent else WebPrimary, modifier = Modifier.size(18.dp))
-                        }
-                        PillActionButton(onOpenLyrics, enabled = !liveRadio, modifier = others) {
-                            Icon(if (sidePanel == DesktopSidePanel.LYRICS) BitChordIcons.Lyrics else BitChordIcons.LyricsOff,
-                                DesktopStrings["open_lyrics", "Lyrics"],
-                                tint = if (sidePanel == DesktopSidePanel.LYRICS) DesktopAccent else WebPrimary, modifier = Modifier.size(18.dp))
-                        }
-                        PillActionButton(onOpenQueue, enabled = !liveRadio, modifier = others) {
-                            Icon(BitChordIcons.Queue,
-                                DesktopStrings["up_next", "Up Next"],
-                                tint = if (sidePanel == DesktopSidePanel.QUEUE) DesktopAccent else WebPrimary, modifier = Modifier.size(18.dp))
-                        }
-                        Box {
-                            PillActionButton({ volumeMenu = true }, modifier = Modifier.hoverable(volumeHover)) {
-                                val icon = when {
-                                    volume <= 0f -> Icons.AutoMirrored.Rounded.VolumeOff
-                                    volume < 0.5f -> Icons.AutoMirrored.Rounded.VolumeDown
-                                    else -> Icons.AutoMirrored.Rounded.VolumeUp
-                                }
-                                Icon(icon,
-                                    DesktopStrings["volume_and_audio_output", "Volume and audio output"],
-                                    tint = WebPrimary, modifier = Modifier.size(18.dp))
-                            }
-                            DesktopDropdownMenu(volumeMenu, { volumeMenu = false }) {
-                                if (narrow && !liveRadio) {
-                                    DropdownMenuItem(text = { Text(if (shuffle) DesktopStrings["shuffle_on", "Shuffle On"] else DesktopStrings["shuffle_off", "Shuffle Off"]) }, onClick = { onShuffleChange(!shuffle) })
-                                    DropdownMenuItem(text = { Text(repeatMode.menuLabel()) }, onClick = { onRepeatModeChange(repeatMode.next()) })
-                                }
-                                Box(Modifier.width(180.dp).padding(horizontal = 16.dp)) {
-                                    DesktopThinSlider(volume, onVolumeChange, idleHeight = 4.dp, activeHeight = 8.dp)
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(if (liveRadio) DesktopStrings["d_radio_system_output", "Radio uses system default output"] else DesktopStrings["audio_output", "Audio Output"]) },
-                                    enabled = !liveRadio,
-                                    leadingIcon = { Icon(Icons.Rounded.Headphones, null) },
-                                    onClick = { volumeMenu = false; onOpenAudioOutput() },
-                                )
-                            }
-                        }
-                    }
-                    if (reveal > 0f) {
-                        DesktopThinSlider(
-                            volume, onVolumeChange,
-                            idleHeight = 4.dp, activeHeight = 4.dp,
-                            modifier = Modifier.padding(end = 33.dp).width(96.dp).hoverable(sliderHover)
-                                .graphicsLayer { alpha = reveal; translationX = (1f - reveal) * 8.dp.toPx() },
-                        )
-                    }
+            }
+
+            if (onOpenSearch != null) {
+                Row(
+                    modifier = Modifier
+                        .width(172.dp)
+                        .clip(SonicDeckShapes.Default)
+                        .background(SonicDeckColors.SurfaceLowest)
+                        .border(1.dp, SonicDeckColors.OutlineVariant, SonicDeckShapes.Default)
+                        .clickable(onClick = onOpenSearch)
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(BitChordIcons.Search, null, tint = SonicDeckColors.Outline, modifier = Modifier.size(15.dp))
+                    Text(
+                        "Search library...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SonicDeckColors.Outline,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            if (onToggleLike != null) {
+                SonicRoundIconButton(
+                    onClick = onToggleLike,
+                    size = 34,
+                    enabled = song != null && !liveRadio,
+                    tint = if (liked) SonicDeckColors.PrimaryContainer else SonicDeckColors.Outline,
+                    background = SonicDeckColors.SurfaceContainer,
+                ) {
+                    Icon(if (liked) BitChordIcons.StarFilled else BitChordIcons.Star, "Favourite", modifier = Modifier.size(16.dp))
+                }
+            }
+
+            if (onToggleMiniMode != null) {
+                SonicRoundIconButton(
+                    onClick = onToggleMiniMode,
+                    size = 34,
+                    tint = SonicDeckColors.OnSurfaceVariant,
+                    background = SonicDeckColors.SurfaceContainer,
+                ) {
+                    Icon(BitChordIcons.Minimize, "Mini & Windowshade mode", modifier = Modifier.size(16.dp))
+                }
+            }
+
+            if (onToggleRack != null) {
+                SonicRoundIconButton(
+                    onClick = onToggleRack,
+                    size = 34,
+                    tint = if (rackOpen) SonicDeckColors.Tertiary else SonicDeckColors.Outline,
+                    background = SonicDeckColors.SurfaceContainer,
+                ) {
+                    Icon(BitChordIcons.BarChart, "Toggle Audio Rack", modifier = Modifier.size(16.dp))
                 }
             }
         }

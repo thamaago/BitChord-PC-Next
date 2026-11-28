@@ -160,12 +160,10 @@ private fun DesktopSearchPill(
     // through the magnifier instead of beside it.
     Row(
         Modifier.fillMaxWidth().height(SEARCH_FIELD_HEIGHT).clip(CircleShape)
-            .background(Color(0xFF1F1F1F))
+            .background(SonicDeckColors.SurfaceLowest)
             .border(
-                width = if (focused) 2.dp else 0.5.dp,
-                // The web page rings the field in its accent while it is being typed into. Ours is
-                // the pink, not Apple's blue.
-                color = if (focused) DesktopAccent else Color.White.copy(alpha = 0.08f),
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) DesktopAccent else SonicDeckColors.OutlineVariant,
                 shape = CircleShape,
             )
             .clickable { focusRequester.requestFocus() }
@@ -195,8 +193,6 @@ private fun DesktopSearchPill(
                     }
                 },
             singleLine = true,
-            // The chrome's own face, like every other line of text on the page: the platform's
-            // default would set the query in a different typeface from the results under it.
             textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = DesktopAppleText),
             cursorBrush = SolidColor(DesktopAccent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -208,7 +204,7 @@ private fun DesktopSearchPill(
                             DesktopStrings["search", "Search"],
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFFF5F5F7),
+                            color = SonicDeckColors.Outline,
                             maxLines = 1,
                         )
                     }

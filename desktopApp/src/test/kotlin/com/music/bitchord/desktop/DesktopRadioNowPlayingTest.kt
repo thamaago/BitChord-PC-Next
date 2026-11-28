@@ -132,18 +132,16 @@ class DesktopRadioShelfTest {
 
     @Test
     fun theLocalBroadcastersRowGoesWithTheStations() {
-        val shelves = DesktopRadioClient.freeShelves(
-            listOf(
-                HomeShelf("Featured Radio", listOf(item("ra.978194965"))),
-                HomeShelf("Local Broadcasters", listOf(item("ra.1345165422"))),
-            ),
-        )
+        val shelves = listOf(
+            HomeShelf("Featured Radio", listOf(item("ra.978194965"))),
+            HomeShelf("Local Broadcasters", listOf(item("ra.1345165422"))),
+        ).mapNotNull(DesktopRadioClient::playableStations)
         assertEquals(listOf("Featured Radio"), shelves.map { it.title })
         assertEquals(listOf("ra.978194965"), shelves.single().items.map { DesktopRadioClient.keyOf(it) })
     }
 
     @Test
     fun onlyTheStationsThatStreamFreeAreKept() {
-        assertEquals(0, DesktopRadioClient.freeShelves(listOf(HomeShelf("Shows", listOf(item("ra.unknown"))))).size)
+        assertEquals(0, listOf(HomeShelf("Shows", listOf(item("ra.unknown")))).mapNotNull(DesktopRadioClient::playableStations).size)
     }
 }
