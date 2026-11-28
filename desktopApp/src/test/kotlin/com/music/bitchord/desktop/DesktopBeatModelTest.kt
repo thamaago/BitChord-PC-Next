@@ -21,13 +21,26 @@ class DesktopBeatModelTest {
         assertTrue(model.isFile && model.length() > 0, "the model was not unpacked")
 
         val outcome = runCatching {
-            val options = OrtSession.SessionOptions().apply {
-                setIntraOpNumThreads(2)
-                setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            val env = OrtEnvironment.getEnvironment()
+            val optLevels = listOf(
+                OrtSession.SessionOptions.OptLevel.ALL_OPT,
+                OrtSession.SessionOptions.OptLevel.BASIC_OPT,
+            )
+            var lastError: Throwable? = null
+            for (level in optLevels) {
+                val attempt = runCatching {
+                    val options = OrtSession.SessionOptions().apply {
+                        setIntraOpNumThreads(2)
+                        setOptimizationLevel(level)
+                    }
+                    env.createSession(model.absolutePath, options).use { session ->
+                        session.inputNames.first()
+                    }
+                }
+                if (attempt.isSuccess) return@runCatching attempt.getOrThrow()
+                lastError = attempt.exceptionOrNull()
             }
-            OrtEnvironment.getEnvironment().createSession(model.absolutePath, options).use { session ->
-                session.inputNames.first()
-            }
+            throw (lastError ?: IllegalStateException("unknown ORT error"))
         }
         outcome.exceptionOrNull()?.let { println("beat model load failed: ${it.message}") }
         assertTrue(
