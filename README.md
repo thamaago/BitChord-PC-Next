@@ -91,15 +91,14 @@ shared JVM modules; it does not require an Android SDK or build APKs.
 - **Local library** — bring in music you already own.
 - **SponsorBlock** — skips non-music segments.
 
-#### SonicDeck Workstation Interface
-- **3-Pane Desktop Shell** — persistent **Top Integrated Transport & Digital LCD Deck** (`FLAC/KBPS/KHZ` telemetry), **220dp Left Sidebar**, and **320dp Right Audio Rack**.
-- **Right Audio Rack** — live 16-band phosphor **Spectrum Analyzer**, **Graphic Equalizer** with presets, and **Up Next Queue / Lyrics** switcher.
-- **Cover Flow & Sortable Library** — toggle between Cover Flow and Album Grid, plus an iTunes-style sortable track table.
-- **Now Playing & Visualizer** — 24-band stereo spectrum & synced lyrics modes with tactile bottom transport dock.
-- **Mini & Windowshade Mode** — compact foldable player bar with 6-band mini spectrum and phosphor timecode.
-- **Window snapping** and borderless full-screen.
-- **Keyboard-adjustable playback and volume sliders**, plus reduced-animation and
-  reduced-blur preferences.
+#### SonicDeck Workstation Interface (11-Screen Complete Suite)
+- **3-Pane Desktop Shell** — persistent **Top Integrated Transport & Digital LCD Deck** (`FLAC/KBPS/KHZ` telemetry + live inline search), **220dp Left Sidebar** with contextual telemetry badges, and **320dp Right Audio Rack**.
+- **Right Audio Rack** — live 16-band phosphor **Spectrum Analyzer**, **Graphic Equalizer** with presets, and segmented **Queue / Lyrics** switcher.
+- **Catalog: Browse, Search & Radio** — unified search with source filters (`All | Lossless | YouTube Music | Local`), **Seeded Radio Stations**, and **New Releases**.
+- **Cover Flow, Artist/Album & Playlist Stages** — Cover Flow / Album Grid library, editorial Artist & Album showcase, and Playlist manager with `BPM` column & Smart Crossfade rules.
+- **Workstation Stages** — dedicated main-stage views for **Listen Together Party Sync** (monotonic clock drift, RTT, listeners & shared queue), **Automix & Source Modules** (ordered priority stack + ONNX phrase alignment preview), **Downloads & Local Vault**, **Replay & Listening History**, and **Audio & Output** (`Test Tone`, `Audio Driver`, `Sample Rate`, `ReplayGain`).
+- **Now Playing Visualizer & OS Mini/Windowshade Mode** — 24-band stereo spectrum & synced lyrics full view, plus foldable native-resized compact **Mini & Windowshade** player bar.
+- **Window snapping**, borderless full-screen, and keyboard-adjustable playback/volume sliders.
 
     </td>
     <td width="50%" valign="top">
@@ -193,7 +192,7 @@ All Gradle work is done from the repository root:
 ./gradlew :desktopApp:packageExe :desktopApp:packageMsi
 ```
 
-Stamp a version with `-Pbitchord.version=2.0.0`. Platform notes for Linux and macOS,
+Stamp a version with `-Pbitchord.version=2.1.0`. Platform notes for Linux and macOS,
 including the libraries Compose Desktop needs and the packaging targets for each
 platform, are in [DESKTOP.md](DESKTOP.md). The release-file naming rules the in-app
 update check depends on are in [docs/DESKTOP_RELEASES.md](docs/DESKTOP_RELEASES.md).

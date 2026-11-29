@@ -370,18 +370,14 @@ import org.jetbrains.compose.resources.painterResource
  */
 internal val DesktopPageGutter = 40.dp
 
-internal val DesktopBackground = Color(0xFF1F1F1F)
-internal val DesktopSurface = Color(0xFF1F1F1F)
-private val DesktopSurfaceRaised = Color(0xFF2A2A2E)
-internal val DesktopGlass = Color(0x802A2A2E)
-internal val DesktopGlassStrong = Color(0xE017181C)
+internal val DesktopBackground = SonicDeckColors.Background
+internal val DesktopSurface = SonicDeckColors.Surface
+private val DesktopSurfaceRaised = SonicDeckColors.SurfaceContainer
+internal val DesktopGlass = Color(0xCC261819)
+internal val DesktopGlassStrong = Color(0xF0170B0C)
 
 /**
  * What a page lays under its own content.
- *
- * Pages used to paint a solid slab here, which put the window's artwork wash out of sight on
- * everything but Replay — the ambient backdrop only reads where the page lets it through. With
- * the wash off, or with nothing playing, the solid ground comes back.
  */
 @Composable
 internal fun DesktopPageGround(): Color {
@@ -390,7 +386,7 @@ internal fun DesktopPageGround(): Color {
 }
 
 /** The floating bars in the narrow layout. */
-private val DesktopBarGlass = Color(0xF0242428)
+private val DesktopBarGlass = SonicDeckColors.SurfaceLow
 
 /** The backdrop the floating bars blur. */
 internal val LocalDesktopHaze = staticCompositionLocalOf<HazeState?> { null }
@@ -398,33 +394,31 @@ internal val LocalDesktopHaze = staticCompositionLocalOf<HazeState?> { null }
 /** How much a page's scrollable should keep clear of the floating bars. */
 private val LocalDesktopBottomInset = staticCompositionLocalOf { 0.dp }
 
-/** Android's own edge on these bars: `Color.White.copy(alpha = 0.10f)`. */
-private val DesktopBarEdge = Color(0x1AFFFFFF)
+/** Hardware hairline edge. */
+private val DesktopBarEdge = SonicDeckColors.OutlineVariant
 
-/** Deleting, signing out, and anything that failed — the one place a colour survives, as on Android. */
-internal val DesktopDestructive = Color(0xFFFF3B30)
+/** Deleting, signing out, and anything that failed. */
+internal val DesktopDestructive = SonicDeckColors.Error
 
-/** A chip the way Android draws a chosen segment: solid white with black on it, or nothing at all. */
 @Composable
 internal fun desktopChipColors() = FilterChipDefaults.filterChipColors(
-    containerColor = Color.Transparent,
-    labelColor = DesktopSecondary,
-    selectedContainerColor = Color.White,
-    selectedLabelColor = Color.Black,
+    containerColor = SonicDeckColors.SurfaceLowest,
+    labelColor = SonicDeckColors.OnSurfaceVariant,
+    selectedContainerColor = SonicDeckColors.PrimaryContainer,
+    selectedLabelColor = SonicDeckColors.OnPrimaryContainer,
 )
 
-/** Apple's switch: a red track with a white knob on, a faint wash off. */
 @Composable
 internal fun desktopSwitchColors() = SwitchDefaults.colors(
     checkedTrackColor = DesktopAccent,
     checkedThumbColor = Color.White,
     checkedBorderColor = Color.Transparent,
-    uncheckedTrackColor = Color.White.copy(alpha = 0.10f),
-    uncheckedThumbColor = Color.White.copy(alpha = 0.35f),
+    uncheckedTrackColor = SonicDeckColors.SurfaceHighest,
+    uncheckedThumbColor = SonicDeckColors.Outline,
     uncheckedBorderColor = Color.Transparent,
 )
-internal val DesktopSecondary = Color(0xFFAAAAAD)
-internal val DesktopDivider = Color(0x1AFFFFFF)
+internal val DesktopSecondary = SonicDeckColors.OnSurfaceVariant
+internal val DesktopDivider = SonicDeckColors.OutlineVariant
 private const val STATS_SAMPLE_MS = 5_000L
 
 /** How often the playhead is offered to the history tracker. */
@@ -459,12 +453,6 @@ private const val BACK_RESTARTS_AFTER_MS = 10_000L
 
 /**
  * How long a manual skip takes to blend into the next track when Automix on skip is on.
- *
- * Short on purpose. A skip is a press asking for the next song, not for the transition the
- * planner would have chosen at the end of the track: at the old fifteen seconds the outgoing
- * track stayed loud and on screen through most of a fade the listener had already left, and the
- * press read as a dead button. The planner's own minimum, a couple of bars, is enough to keep
- * the seam from being a cut.
  */
 private const val SKIP_MIX_ON_SKIP_SECONDS = 4
 
@@ -481,51 +469,11 @@ private const val PARTY_AUTOPLAY_ECHO_TIMEOUT_MS = 5_000L
 /** The phone gives one empty station response a delayed second chance. */
 private const val AUTOPLAY_EMPTY_REFRESH_DELAY_MS = 2_000L
 
-/** The phone's dark scheme, which the shared pages are drawn against. */
-internal fun desktopColorScheme() = darkColorScheme(
-    primary = DesktopAccent,
-    onPrimary = Color.White,
-    primaryContainer = DesktopAccent.copy(alpha = 0.16f),
-    onPrimaryContainer = Color.White,
-    background = DesktopBackground,
-    onBackground = Color.White,
-    surface = DesktopSurface,
-    onSurface = Color.White,
-    surfaceVariant = DesktopSurfaceRaised,
-    onSurfaceVariant = DesktopSecondary,
-    outline = Color(0xFF3A3A3C),
-    outlineVariant = Color(0x1AFFFFFF),
-    surfaceTint = DesktopAccent,
-)
+/** SonicDeck's warm charcoal dark scheme. */
+internal fun desktopColorScheme() = sonicDeckColorScheme()
 
 @Composable
-internal fun desktopTypography(): Typography {
-    val sfProDisplay = FontFamily(
-        composeFont(Res.font.sf_pro_display_regular, FontWeight.W400),
-        composeFont(Res.font.sf_pro_display_medium, FontWeight.W500),
-        composeFont(Res.font.sf_pro_display_semibold, FontWeight.W600),
-        composeFont(Res.font.sf_pro_display_bold, FontWeight.W700),
-        composeFont(Res.font.sf_pro_display_heavy, FontWeight.W800),
-    )
-    val defaults = Typography()
-    return defaults.copy(
-        displayLarge = defaults.displayLarge.copy(fontFamily = sfProDisplay, fontWeight = FontWeight.W700, fontSize = 34.sp, letterSpacing = (-0.8).sp),
-        displayMedium = defaults.displayMedium.copy(fontFamily = sfProDisplay),
-        displaySmall = defaults.displaySmall.copy(fontFamily = sfProDisplay),
-        headlineLarge = defaults.headlineLarge.copy(fontFamily = sfProDisplay, fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.7).sp),
-        headlineMedium = defaults.headlineMedium.copy(fontFamily = sfProDisplay, fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.4).sp),
-        headlineSmall = defaults.headlineSmall.copy(fontFamily = sfProDisplay),
-        titleLarge = defaults.titleLarge.copy(fontFamily = sfProDisplay, fontWeight = FontWeight.W700, fontSize = 17.sp, letterSpacing = (-0.3).sp),
-        titleMedium = defaults.titleMedium.copy(fontFamily = sfProDisplay, fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.2).sp),
-        titleSmall = defaults.titleSmall.copy(fontFamily = sfProDisplay),
-        bodyLarge = defaults.bodyLarge.copy(fontFamily = sfProDisplay, fontWeight = FontWeight.W400, fontSize = 16.sp),
-        bodyMedium = defaults.bodyMedium.copy(fontFamily = sfProDisplay, fontWeight = FontWeight.W400, fontSize = 14.sp),
-        bodySmall = defaults.bodySmall.copy(fontFamily = sfProDisplay),
-        labelLarge = defaults.labelLarge.copy(fontFamily = sfProDisplay),
-        labelMedium = defaults.labelMedium.copy(fontFamily = sfProDisplay, fontWeight = FontWeight.W600, fontSize = 12.sp),
-        labelSmall = defaults.labelSmall.copy(fontFamily = sfProDisplay, fontWeight = FontWeight.W600, fontSize = 11.sp),
-    )
-}
+internal fun desktopTypography(): Typography = sonicDeckTypography()
 
 /**
  * The face lyric sheets are set in: SF Pro Display, the typeface the reference
@@ -3591,11 +3539,15 @@ fun BitChordDesktopApp() {
         // The one menu the window can have open. It is drawn in the frame's overlay rather than
         // in a popup, so the page behind it can be blurred.
         val menuSlot = remember { DesktopMenuSlot() }
+        var miniMode by remember { mutableStateOf(false) }
+        var miniShaded by remember { mutableStateOf(false) }
+        var rackOpen by remember { mutableStateOf(true) }
+        LaunchedEffect(miniMode, miniShaded) {
+            windowActions?.setMiniMode?.invoke(miniMode, miniShaded)
+        }
         CompositionLocalProvider(
-            LocalContentColor provides Color.White,
+            LocalContentColor provides SonicDeckColors.OnSurface,
             LocalNowPlaying provides selectedSong,
-            // Every lyric sheet in the window — the home page's column, the player's own — reads
-            // its face from here, because sharedUi cannot reach this module's resources.
             LocalLyricsFontFamily provides lyricsFont,
             LocalDesktopMenuSlot provides menuSlot,
         ) {
@@ -3622,9 +3574,6 @@ fun BitChordDesktopApp() {
                             goBack()
                             true
                         }
-                        // The palette and the sheet that lists every key: the command key on a
-                        // Mac, Ctrl everywhere else. Read on the key coming up, so a held key
-                        // does not open and close it over and over.
                         (event.isCtrlPressed || event.isMetaPressed) && event.key == Key.K -> {
                             overlays.shortcuts = false
                             overlays.quickSearch = !overlays.quickSearch
@@ -3637,7 +3586,7 @@ fun BitChordDesktopApp() {
                         }
                         (event.isCtrlPressed || event.isMetaPressed) && event.key == Key.F &&
                             !overlays.quickSearch && !overlays.shortcuts && !overlays.nowPlaying -> {
-                            selectDestination(DesktopDestination.SEARCH)
+                            selectDestination(DesktopDestination.LISTEN_NOW)
                             true
                         }
                         (event.isCtrlPressed || event.isMetaPressed) && event.key == Key.Comma -> {
@@ -3646,10 +3595,6 @@ fun BitChordDesktopApp() {
                             openSettings()
                             true
                         }
-                        // The queue and the lyric sheet, without reaching for a menu. Ctrl alone,
-                        // so a Mac keeps ⌘Q for quitting. Over the full player they switch its own
-                        // pane and pressing the same key again puts that pane away; anywhere else
-                        // they work on the column beside the page.
                         event.isCtrlPressed && !event.isMetaPressed && event.key == Key.Q -> {
                             overlays.quickSearch = false
                             overlays.shortcuts = false
@@ -3680,17 +3625,11 @@ fun BitChordDesktopApp() {
                             windowActions?.minimize?.invoke()
                             true
                         }
-                        // One layer at a time, innermost first: the player's own side panel, then
-                        // the player.
                         event.key == Key.Escape -> when {
-                            // The menu is drawn over the lot, so it is the first thing Esc puts
-                            // away.
                             menuSlot.isOpen -> {
                                 menuSlot.onDismiss()
                                 true
                             }
-                            // The palette sits over everything, so it is the first thing Esc puts
-                            // away.
                             overlays.quickSearch -> {
                                 overlays.quickSearch = false
                                 true
@@ -3699,8 +3638,10 @@ fun BitChordDesktopApp() {
                                 overlays.shortcuts = false
                                 true
                             }
-                            // The player's own layers first — the lyrics, the queue, a
-                            // drawer — in the order Android's back reaches them.
+                            miniMode -> {
+                                miniMode = false
+                                true
+                            }
                             overlays.nowPlaying && PlayerBack.dispatch() -> true
                             overlays.nowPlaying -> {
                                 overlays.nowPlaying = false
@@ -3710,8 +3651,6 @@ fun BitChordDesktopApp() {
                                 overlays.sidePanel = null
                                 true
                             }
-                            // A page of Settings steps back the way the back button does, unless
-                            // one of its prompts is up over it.
                             overlays.settingsPage != null &&
                                 !overlays.lastfmLogin && !overlays.listenBrainzToken && !overlays.discordToken -> {
                                 goBack()
@@ -3728,27 +3667,86 @@ fun BitChordDesktopApp() {
                     if (DesktopWindowKeys.handler === handleWindowKey) DesktopWindowKeys.handler = null
                 }
             }
+
+            if (miniMode && windowActions?.setMiniMode != null) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(SonicDeckColors.Background)
+                        .focusRequester(applicationFocus)
+                        .focusable(),
+                ) {
+                    SonicDeckMiniWindowshadeOverlay(
+                        song = radioSong ?: selectedSong,
+                        isPlaying = transportPlayback.isPlaying,
+                        positionMs = if (liveRadio) 0L else playback.positionMs,
+                        durationMs = if (liveRadio) 0L else playback.durationMs,
+                        volume = volume,
+                        shuffle = shuffle,
+                        repeatMode = repeatMode,
+                        format = playback.streamFormat,
+                        shaded = miniShaded,
+                        onToggleShade = { miniShaded = !miniShaded },
+                        onExpand = { miniMode = false },
+                        onPlayPause = { if (selectedSong != null || liveRadio) togglePlayPauseFromUser() },
+                        onPrevious = ::playPrevious,
+                        onNext = ::playNext,
+                        onToggleShuffle = { setShuffle(!shuffle) },
+                        onCycleRepeat = {
+                            repeatMode = repeatMode.next()
+                            persistence.saveString("repeat_mode", repeatMode.name)
+                        },
+                        onSeek = ::seekPlayer,
+                        onVolumeChange = ::setVolumeFromUser,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                return@CompositionLocalProvider
+            }
+
+            val (sidebarStatusTitle, sidebarStatusTag, sidebarStatusDetail) = when {
+                overlays.settingsPage == DesktopSettingsPage.LISTEN_TOGETHER || partyState.inParty -> Triple(
+                    "Listen Together",
+                    if (partyState.inParty) "LIVE" else "SYNC",
+                    if (partyState.inParty) "${partyState.members.size.coerceAtLeast(1)} listeners synced" else "Party clock ready",
+                )
+                overlays.settingsPage == DesktopSettingsPage.SOURCES -> Triple(
+                    "Automix Engine",
+                    "ONNX",
+                    if (automix) "Phrase-aligned active" else "${sourceConfigs.count { it.enabled }} modules active",
+                )
+                overlays.settingsPage == DesktopSettingsPage.AUDIO_OUTPUT -> Triple(
+                    "Audio Engine",
+                    "DAC",
+                    if (outputPrecision == "FLOAT_32") "32-bit Float pipeline" else "Bit-perfect PCM active",
+                )
+                destination == DesktopDestination.DOWNLOADS || destination == DesktopDestination.LOCAL_MUSIC -> Triple(
+                    "Offline Vault",
+                    "INDEXED",
+                    "${localSongs.size + downloads.size} local & cached files",
+                )
+                overlays.replay || destination == DesktopDestination.HISTORY -> Triple(
+                    "2026 Replay",
+                    if (replaySummary.hours > 0L) "${replaySummary.hours}H" else "LIVE",
+                    "${replaySummary.totalPlays} total plays logged",
+                )
+                else -> Triple(
+                    "Radio & Search",
+                    "SYNC",
+                    "${sourceConfigs.count { it.enabled }} sources indexed",
+                )
+            }
+
             DesktopFrame(
-                // The phone's page is black, not the near-black of its cards.
                 containerColor = DesktopBackground,
-                // The list the page is scrolling, so the frame can hang one overlay bar at the edge
-                // of the page area rather than every page asking for its own. Ordered the same way
-                // as the content `when` that picks the page below it, so the bar always follows the
-                // list actually shown. The pages that build their list inside a scaffold of their
-                // own — an artist, a release, history — are left out here and carry the bar with
-                // the scaffold.
                 pageScroll = when {
-                    overlays.settingsPage != null -> settingsListState
-                    overlays.replay -> replayListState
-                    openedArtist != null || openedCollection != null -> null
+                    overlays.settingsPage != null &&
+                        overlays.settingsPage != DesktopSettingsPage.SOURCES &&
+                        overlays.settingsPage != DesktopSettingsPage.AUDIO_OUTPUT &&
+                        overlays.settingsPage != DesktopSettingsPage.LISTEN_TOGETHER -> settingsListState
                     selectedMoodGenre != null -> moodGenreListState
-                    destination == DesktopDestination.LISTEN_NOW -> homeListState
-                    destination == DesktopDestination.EXPLORE -> exploreListState
-                    destination == DesktopDestination.LIBRARY && libraryShowAll == null -> libraryListState
                     else -> null
                 },
-                // One backdrop for the whole window, so every page — not just Replay — sits on
-                // the colour of what is playing. Off in Appearance brings the plain surface back.
                 backdrop = { transparentBase ->
                     val ambientArtworkUrl = replaySummary.songs.firstOrNull()?.song?.thumbnailUrl
                         .takeIf { overlays.replay }
@@ -3759,7 +3757,7 @@ fun BitChordDesktopApp() {
                     )
                 },
                 modifier = Modifier.focusRequester(applicationFocus).focusable(),
-                topBar = { compact ->
+                topBar = { _ ->
                     DesktopAppleFloatingPlayer(
                         song = radioSong ?: selectedSong,
                         isPlaying = transportPlayback.isPlaying,
@@ -3787,25 +3785,38 @@ fun BitChordDesktopApp() {
                         },
                         onSeek = ::seekPlayer,
                         onOpenNowPlaying = ::openPlayerFromUser,
-                        // A second click on the same button puts the column away, as in Apple Music.
                         onOpenLyrics = { overlays.toggleSidePanel(DesktopSidePanel.LYRICS) },
                         onOpenQueue = { overlays.toggleSidePanel(DesktopSidePanel.QUEUE) },
                         onVolumeChange = ::setVolumeFromUser,
-                        onOpenAudioOutput = { overlays.audioOutput = true },
+                        onOpenAudioOutput = { overlays.settingsPage = DesktopSettingsPage.AUDIO_OUTPUT },
                         sidePanel = overlays.sidePanel,
                         liveRadio = liveRadio,
                         onStopRadio = { radioPlayer.stop() },
                         positionMs = if (liveRadio) 0L else playback.positionMs,
+                        streamFormat = playback.streamFormat,
+                        onOpenSearch = { overlays.quickSearch = true },
+                        searchQuery = query,
+                        onSearchQueryChange = { next ->
+                            editQuery(next)
+                            if (next.isNotBlank() && destination != DesktopDestination.LISTEN_NOW && destination != DesktopDestination.SEARCH) {
+                                selectDestination(DesktopDestination.LISTEN_NOW)
+                            }
+                        },
+                        onSearchSubmit = {
+                            selectDestination(DesktopDestination.LISTEN_NOW)
+                            search()
+                        },
+                        onToggleMiniMode = { miniMode = !miniMode },
+                        rackOpen = rackOpen,
+                        onToggleRack = { rackOpen = !rackOpen },
                     )
                 },
                 pageNavigation = { compact ->
-                    // Back lives in the sidebar's corner now, so this row only carries what the
-                    // narrow window has no room for anywhere else.
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         if (compact) {
                             Spacer(Modifier.weight(1f))
                             DesktopToolbarButton(::openSettings, size = 30.dp) {
-                                Icon(BitChordIcons.CogIcon, "Settings", tint = DesktopAppleText, modifier = Modifier.size(18.dp))
+                                Icon(BitChordIcons.CogIcon, "Settings", tint = SonicDeckColors.OnSurface, modifier = Modifier.size(18.dp))
                             }
                             DesktopAccountButton(activeAccount?.avatar, onClick = { overlays.accounts = true })
                         }
@@ -3819,58 +3830,96 @@ fun BitChordDesktopApp() {
                         localPlaylists = playlists,
                         openedCollectionId = openedCollection?.browseId,
                         libraryShelf = libraryShowAll?.title,
-                        onDestinationSelected = ::selectDestination,
-                        onOpenLibraryShelf = ::openLibraryShortcut,
-                        onOpenAllPlaylists = { openLibraryShortcut(PLAYLISTS_SHELF) },
-                        onOpenAccountPlaylist = { openShelfItem(it, PLAYLISTS_SHELF) },
-                        onOpenLocalPlaylist = ::openPlaylist,
+                        onDestinationSelected = { dest ->
+                            overlays.settingsPage = null
+                            overlays.replay = false
+                            selectDestination(dest)
+                        },
+                        onOpenLibraryShelf = { shelf ->
+                            overlays.settingsPage = null
+                            overlays.replay = false
+                            openLibraryShortcut(shelf)
+                        },
+                        onOpenAllPlaylists = {
+                            overlays.settingsPage = null
+                            overlays.replay = false
+                            openLibraryShortcut(PLAYLISTS_SHELF)
+                        },
+                        onOpenAccountPlaylist = {
+                            overlays.settingsPage = null
+                            overlays.replay = false
+                            openShelfItem(it, PLAYLISTS_SHELF)
+                        },
+                        onOpenLocalPlaylist = {
+                            overlays.settingsPage = null
+                            overlays.replay = false
+                            openPlaylist(it)
+                        },
+                        onCreatePlaylist = { overlays.playlistDialog = true },
                         onOpenSettings = ::openSettings,
                         signedIn = youtubeSignedIn,
                         accountAvatar = activeAccount?.avatar ?: activeAccount?.profiles?.firstOrNull()?.avatar,
                         onOpenAccounts = { overlays.accounts = true },
                         canGoBack = navHistory.isNotEmpty(),
                         onBack = ::goBack,
+                        settingsPage = overlays.settingsPage,
+                        replayOpen = overlays.replay,
+                        onOpenListenTogether = {
+                            overlays.replay = false
+                            overlays.settingsPage = DesktopSettingsPage.LISTEN_TOGETHER
+                        },
+                        onOpenAutomixSources = {
+                            overlays.replay = false
+                            overlays.settingsPage = DesktopSettingsPage.SOURCES
+                        },
+                        onOpenAudioOutput = {
+                            overlays.replay = false
+                            overlays.settingsPage = DesktopSettingsPage.AUDIO_OUTPUT
+                        },
+                        statusBadgeTitle = sidebarStatusTitle,
+                        statusBadgeTag = sidebarStatusTag,
+                        statusBadgeDetail = sidebarStatusDetail,
                     )
                 },
-                bottomBar = {
-                    Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                        DesktopFloatingNavigation(destination, ::selectDestination)
-                    }
-                },
                 trailing = {
-                    val current = selectedSong
-                    DesktopSidePanelColumn(
-                        panel = overlays.sidePanel.takeIf { current != null },
-                        onClose = { overlays.sidePanel = null },
-                    ) { which ->
-                        if (current == null) return@DesktopSidePanelColumn
-                        when (which) {
-                            DesktopSidePanel.LYRICS -> LyricsSidePanel(
-                                song = current,
-                                isPlaying = playback.isPlaying,
-                                position = playerPosition,
-                                lyrics = sharedLyrics,
-                                lyricsSource = sharedLyricsSource,
-                                lyricsProviderStates = providerStates,
-                                onSelectLyricsProvider = { source -> lyricsOnly = source.label },
-                                lyricsUnavailable = sharedLyricsUnavailable,
-                                onSeek = ::seekPlayer,
-                                onLineMeaning = { line ->
-                                    lyricMeaningRequest = DesktopLyricMeaningRequest(current, line)
-                                },
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                            DesktopSidePanel.QUEUE -> QueueSidePanel(
-                                queue = liveQueue.songs,
-                                queueIndex = liveQueue.index,
-                                autoplayEnabled = DesktopAutoplay.enabled(partyState, autoplay),
-                                onJumpTo = ::playQueueIndex,
-                                onRemove = ::removeFromQueue,
-                                onMove = ::moveInQueue,
-                                onClear = ::clearQueue,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
+                    if (rackOpen) {
+                        DesktopSonicDeckRack(
+                            isPlaying = transportPlayback.isPlaying,
+                            queue = liveQueue.songs,
+                            queueIndex = liveQueue.index,
+                            onJumpToQueue = ::playQueueIndex,
+                            onOpenFullEqualizer = { overlays.settingsPage = DesktopSettingsPage.EQUALIZER },
+                            sidePanel = overlays.sidePanel,
+                            onSelectSidePanel = { overlays.sidePanel = it },
+                            lyricsContent = {
+                                val current = selectedSong
+                                if (current == null) {
+                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        Text(
+                                            "Play a track to view lyrics",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = SonicDeckColors.Outline,
+                                        )
+                                    }
+                                } else {
+                                    LyricsSidePanel(
+                                        song = current,
+                                        isPlaying = playback.isPlaying,
+                                        position = playerPosition,
+                                        lyrics = sharedLyrics,
+                                        lyricsSource = sharedLyricsSource,
+                                        lyricsProviderStates = providerStates,
+                                        onSelectLyricsProvider = { source -> lyricsOnly = source.label },
+                                        lyricsUnavailable = sharedLyricsUnavailable,
+                                        onSeek = ::seekPlayer,
+                                        onLineMeaning = { line ->
+                                            lyricMeaningRequest = DesktopLyricMeaningRequest(current, line)
+                                        },
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                            },
+                        )
                     }
                 },
                 overlay = {
@@ -3886,155 +3935,54 @@ fun BitChordDesktopApp() {
                             ?.let { extra ->
                                 current.copy(
                                     artistId = current.artistId ?: extra.artistId,
-                                    // Same as on the phone: the watch-queue lookup
-                                    // is what carries a channel per credited
-                                    // artist, so it is what makes every name in
-                                    // the credit line openable.
                                     artists = current.artists.ifEmpty { extra.artists },
                                     albumId = current.albumId ?: extra.albumId,
                                     albumName = current.albumName ?: extra.albumName,
                                 )
                             }
                             ?: current
-                        DesktopWebPlayer(
+                        SonicDeckNowPlayingVisualizer(
                             song = playerSong,
                             isPlaying = playback.isPlaying,
-                            isLoading = playback.isLoading,
-                            position = playerPosition,
-                            durationMs = playback.durationMs,
-                            transitionWindow = playback.transitionWindow?.let { it.start..it.end },
-                            previousEnabled = liveQueue.hasPrevious || playback.positionMs > BACK_RESTARTS_AFTER_MS,
-                            // Repeat ALL wraps at the end, so Next still has somewhere to go there:
-                            // greyed out, it read as a dead button on the last song of the queue.
-                            nextEnabled = liveQueue.hasNext ||
-                                (repeatMode == DesktopRepeatMode.ALL && liveQueue.songs.isNotEmpty()),
-                            shuffleEnabled = shuffle,
+                            positionMs = if (liveRadio) 0L else playback.positionMs,
+                            durationMs = if (liveRadio) 0L else playback.durationMs,
+                            volume = volume,
+                            shuffle = shuffle,
                             repeatMode = repeatMode,
-                            liked = current.videoId in likedIds,
-                            signedIn = youtubeSignedIn,
-                            canvas = canvas,
-                            onToggleLike = { toggleLike(current) },
+                            format = playback.streamFormat,
+                            upNextSong = liveQueue.songs.getOrNull(liveQueue.index + 1),
+                            onBackToLibrary = {
+                                DesktopWindowMode.exit()
+                                overlays.nowPlaying = false
+                            },
                             onPlayPause = ::togglePlayPauseFromUser,
                             onPrevious = ::playPrevious,
                             onNext = ::playNext,
                             onToggleShuffle = { setShuffle(!shuffle) },
-                            // The phone's order: off, all, one.
                             onCycleRepeat = {
-                                repeatMode = when (repeatMode) {
-                                    DesktopRepeatMode.OFF -> DesktopRepeatMode.ALL
-                                    DesktopRepeatMode.ALL -> DesktopRepeatMode.ONE
-                                    DesktopRepeatMode.ONE -> DesktopRepeatMode.OFF
-                                }
+                                repeatMode = repeatMode.next()
                                 persistence.saveString("repeat_mode", repeatMode.name)
                             },
                             onSeek = ::seekPlayer,
-                            onOpenTrackInfo = { overlays.pipeline = true },
-                            onOpenMenu = { playerMenuOpen = true },
-                            menu = {
-                                if (playerMenuOpen) {
-                                    DesktopSongMenuFor(
-                                        song = playerSong,
-                                        liked = current.videoId in likedIds,
-                                        actions = playerSongActions(current),
-                                        onToggleLike = { toggleLike(current) },
-                                        onRevertToOriginal = {
-                                            DesktopOriginalVersion.pin(current.videoId)
-                                            playbackEngine.reloadCurrent()
-                                        }.takeIf {
-                                            playback.streamSourceId != null &&
-                                                playback.streamSourceId != "youtube" &&
-                                                DesktopMusicSources.hasYouTubeOriginal(current) &&
-                                                !DesktopOriginalVersion.isPinned(current.videoId)
-                                        },
-                                        onUpgradeQuality = {
-                                            DesktopOriginalVersion.clear(current.videoId)
-                                            playbackEngine.reloadCurrent(forceSourceRefresh = true)
-                                        }.takeIf { DesktopOriginalVersion.isPinned(current.videoId) },
-                                        onShowLyrics = {
-                                            playerMenuOpen = false
-                                            playerLyricsToggle.value = true
-                                        },
-                                        onShowQueue = {
-                                            playerMenuOpen = false
-                                            playerQueueToggle.value = true
-                                        },
-                                        onTranslate = {
-                                            playerMenuOpen = false
-                                            playerTranslateToggle.value = true
-                                        },
-                                        showingTranslation = playerShowingTranslation.value,
-                                        translateEnabled = !sharedLyrics.isNullOrEmpty(),
-                                        onRomanize = {
-                                            playerMenuOpen = false
-                                            playerRomanizeToggle.value = true
-                                        },
-                                        showingRomanization = playerShowingRomanization.value,
-                                        romanizeEnabled = !sharedLyrics.isNullOrEmpty(),
-                                        fromPlayer = true,
-                                        lyricsProviders = menuLyricsProviders,
-                                        onSelectLyricsProvider = { label -> lyricsOnly = label },
-                                        onSearchLyrics = { title, artist -> searchLyrics(title, artist) },
-                                        lyricsOffsetMs = lyricsOffsetMs,
-                                        onSetLyricsOffset = { DesktopPlayerSettings.setLyricsOffsetMs(it) },
-                                        onListenTogether = {
-                                            playerMenuOpen = false
-                                            overlays.nowPlaying = false
-                                            overlays.listenTogether = true
-                                        },
-                                        onDismiss = { playerMenuOpen = false },
-                                    )
-                                }
-                            },
-                            onOpenAlbum = { id ->
-                                overlays.nowPlaying = false
-                                openAlbum(id)
-                            },
-                            // The lead credit carries the track's own channel
-                            // id and opens straight away; anyone else on the
-                            // line has no id, so the page is found from the
-                            // name — and only when the answer is that name
-                            // exactly, so a fragment like "2115" opens nothing
-                            // rather than White 2115.
-                            onOpenArtist = { id, name ->
-                                overlays.nowPlaying = false
-                                if (id != null) {
-                                    openArtist(id, name)
-                                } else {
-                                    scope.launch {
-                                        YtMusicRepository.findArtistPageId(name).getOrNull()
-                                            ?.let { found -> openArtist(found, name) }
-                                    }
-                                }
-                            },
-                            queue = liveQueue.songs,
-                            queueIndex = liveQueue.index,
-                            autoplayEnabled = DesktopAutoplay.enabled(partyState, autoplay),
-                            onJumpTo = ::playQueueIndex,
-                            onRemoveFromQueue = ::removeFromQueue,
-                            onMoveInQueue = ::moveInQueue,
-                            onClearQueue = ::clearQueue,
-                            lyrics = sharedLyrics,
-                            lyricsSource = sharedLyricsSource,
-                            lyricsProviderStates = providerStates,
-                            onSelectLyricsProvider = { source -> lyricsOnly = source.label },
-                            lyricsUnavailable = sharedLyricsUnavailable,
-                            onLineMeaning = { line ->
-                                lyricMeaningRequest = DesktopLyricMeaningRequest(playerSong, line)
-                            },
-                            playerLyricsToggle = playerLyricsToggle,
-                            playerQueueToggle = playerQueueToggle,
-                            playerTranslateToggle = playerTranslateToggle,
-                            playerShowingTranslation = playerShowingTranslation,
-                            playerRomanizeToggle = playerRomanizeToggle,
-                            playerShowingRomanization = playerShowingRomanization,
-                            fullScreen = DesktopWindowMode.fullScreen.collectAsState().value,
-                            onToggleFullScreen = DesktopWindowMode::toggle,
-                            onDismiss = {
-                                DesktopWindowMode.exit()
-                                overlays.nowPlaying = false
+                            onVolumeChange = ::setVolumeFromUser,
+                            lyricsContent = {
+                                LyricsSidePanel(
+                                    song = playerSong,
+                                    isPlaying = playback.isPlaying,
+                                    position = playerPosition,
+                                    lyrics = sharedLyrics,
+                                    lyricsSource = sharedLyricsSource,
+                                    lyricsProviderStates = providerStates,
+                                    onSelectLyricsProvider = { source -> lyricsOnly = source.label },
+                                    lyricsUnavailable = sharedLyricsUnavailable,
+                                    onSeek = ::seekPlayer,
+                                    onLineMeaning = { line ->
+                                        lyricMeaningRequest = DesktopLyricMeaningRequest(playerSong, line)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
                             },
                         )
-
                     }
                     if (overlays.accounts) {
                         DesktopAccountSelector(
@@ -4279,6 +4227,39 @@ fun BitChordDesktopApp() {
                     if (overlays.pipeline) {
                         trackInfoPanel { overlays.pipeline = false }
                     }
+                    if (miniMode && windowActions?.setMiniMode == null) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(SonicDeckColors.Background.copy(alpha = 0.88f))
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            SonicDeckMiniWindowshadeOverlay(
+                                song = radioSong ?: selectedSong,
+                                isPlaying = transportPlayback.isPlaying,
+                                positionMs = if (liveRadio) 0L else playback.positionMs,
+                                durationMs = if (liveRadio) 0L else playback.durationMs,
+                                volume = volume,
+                                shuffle = shuffle,
+                                repeatMode = repeatMode,
+                                format = playback.streamFormat,
+                                shaded = miniShaded,
+                                onToggleShade = { miniShaded = !miniShaded },
+                                onExpand = { miniMode = false },
+                                onPlayPause = { if (selectedSong != null || liveRadio) togglePlayPauseFromUser() },
+                                onPrevious = ::playPrevious,
+                                onNext = ::playNext,
+                                onToggleShuffle = { setShuffle(!shuffle) },
+                                onCycleRepeat = {
+                                    repeatMode = repeatMode.next()
+                                    persistence.saveString("repeat_mode", repeatMode.name)
+                                },
+                                onSeek = ::seekPlayer,
+                                onVolumeChange = ::setVolumeFromUser,
+                            )
+                        }
+                    }
                     // Last of the overlays, so the menu sits above the page it blurs.
                     DesktopMenuOverlay(menuSlot)
                     // Above even the menu: a line's meaning is asked for, and takes the whole
@@ -4392,7 +4373,6 @@ fun BitChordDesktopApp() {
                                 DesktopSettingsPage.AUDIO,
                                 DesktopSettingsPage.APPEARANCE,
                                 DesktopSettingsPage.LYRICS,
-                                DesktopSettingsPage.SOURCES,
                                 DesktopSettingsPage.STORAGE,
                                 DesktopSettingsPage.ACCOUNT,
                                 DesktopSettingsPage.GENERAL,
@@ -4621,11 +4601,115 @@ fun BitChordDesktopApp() {
                                         exitProcess(0)
                                     },
                                 )
+                                DesktopSettingsPage.SOURCES -> SonicDeckAutomixSourcesStage(
+                                    sourceConfigs = sourceConfigs,
+                                    sourceStatus = sourceStatus,
+                                    audioQuality = audioQuality,
+                                    dolbyAtmos = dolbyAtmos,
+                                    automix = automix,
+                                    automixOnSkip = automixOnSkip,
+                                    currentSong = selectedSong,
+                                    nextSong = liveQueue.songs.getOrNull(liveQueue.index + 1),
+                                    onAudioQualityChange = {
+                                        audioQuality = it
+                                        persistence.saveAudioQuality(it)
+                                    },
+                                    onDolbyAtmosChange = {
+                                        dolbyAtmos = it
+                                        DesktopAddonSettings.dolbyAtmosEnabled = it
+                                        persistence.saveBoolean("dolby_atmos", it)
+                                        DesktopAddonSource.clearCompletedTrackCalls()
+                                    },
+                                    onAutomixChange = {
+                                        automix = it
+                                        persistence.saveBoolean("automix", it)
+                                    },
+                                    onAutomixOnSkipChange = {
+                                        automixOnSkip = it
+                                        persistence.saveBoolean("automix_on_skip", it)
+                                    },
+                                    onSourceEnabledChange = { config, enabled ->
+                                        val next = sourceConfigs.map {
+                                            if (it.id == config.id && it.kind != DesktopSourceKind.YOUTUBE) {
+                                                it.copy(enabled = enabled)
+                                            } else {
+                                                it
+                                            }
+                                        }
+                                        persistence.saveSourceConfigs(next)
+                                        sourceConfigs = persistence.sourceConfigs()
+                                        DesktopModuleSource.reload()
+                                    },
+                                    onMoveSource = { config, delta ->
+                                        val next = moveUserSource(sourceConfigs, config.id, delta)
+                                        persistence.saveSourceConfigs(next)
+                                        sourceConfigs = persistence.sourceConfigs()
+                                    },
+                                    onSaveSource = { saved ->
+                                        val without = sourceConfigs.filterNot {
+                                            it.id == saved.id ||
+                                                (saved.kind == DesktopSourceKind.CUSTOM_MODULE &&
+                                                    it.kind == DesktopSourceKind.CUSTOM_MODULE)
+                                        }
+                                        persistence.saveSourceConfigs((without + saved).inSourceOrder())
+                                        sourceConfigs = persistence.sourceConfigs()
+                                        DesktopAddonSource.forget(saved.id)
+                                        DesktopModuleSource.reload()
+                                    },
+                                    onRemoveSource = { config ->
+                                        if (config.isUserAdded) {
+                                            persistence.saveSourceConfigs(sourceConfigs.filterNot { it.id == config.id })
+                                            sourceConfigs = persistence.sourceConfigs()
+                                            DesktopAddonSource.forget(config.id)
+                                            DesktopModuleSource.reload()
+                                        }
+                                    },
+                                    onTestSource = { candidate ->
+                                        sourceStatus = sourceStatus + (candidate.id to "Checking…")
+                                        scope.launch {
+                                            val health = if (candidate.kind == DesktopSourceKind.ADDON) {
+                                                DesktopAddonSource.health(candidate)
+                                            } else {
+                                                DesktopModuleSource.health(candidate)
+                                            }
+                                            health.fold(
+                                                onSuccess = { sourceStatus = sourceStatus + (candidate.id to it) },
+                                                onFailure = {
+                                                    sourceStatus = sourceStatus +
+                                                        (candidate.id to (it.message ?: "Unavailable"))
+                                                },
+                                            )
+                                        }
+                                    },
+                                    onTestTransition = {
+                                        if (liveQueue.songs.size > 1) playNext()
+                                        else togglePlayPauseFromUser()
+                                    },
+                                    contentPadding = PaddingValues(bottom = sharedPagePadding.calculateBottomPadding()),
+                                )
                                 DesktopSettingsPage.EQUALIZER -> DesktopEqualizerDialog(onDismiss = ::goBack)
-                                DesktopSettingsPage.AUDIO_OUTPUT -> DesktopAudioOutputDialog(onDismiss = ::goBack)
-                                DesktopSettingsPage.LISTEN_TOGETHER -> DesktopListenTogetherDialog(
-                                    autoplayEnabled = autoplay,
+                                DesktopSettingsPage.AUDIO_OUTPUT -> SonicDeckAudioOutputScreen(
+                                    outputPrecision = outputPrecision,
+                                    onOutputPrecisionChange = { value ->
+                                        outputPrecision = value
+                                        persistence.saveString("output_precision", value)
+                                        playbackEngine.setOutputPrecision(value)
+                                    },
+                                    crossfadeSeconds = crossfadeSeconds,
+                                    onCrossfadeChange = { value ->
+                                        crossfadeSeconds = value
+                                        persistence.saveString("crossfade_seconds", value.toString())
+                                    },
+                                    onOpenDevicePicker = { overlays.audioOutput = true },
                                     onDismiss = ::goBack,
+                                )
+                                DesktopSettingsPage.LISTEN_TOGETHER -> SonicDeckListenTogetherStage(
+                                    autoplayEnabled = autoplay,
+                                    fallbackQueue = liveQueue.songs,
+                                    positionMs = if (liveRadio) 0L else playback.positionMs,
+                                    onOpenSuggestSearch = { overlays.quickSearch = true },
+                                    onOpenAccounts = { overlays.accounts = true },
+                                    contentPadding = PaddingValues(bottom = sharedPagePadding.calculateBottomPadding()),
                                 )
                                 DesktopSettingsPage.LYRICS_SOURCES -> DesktopLyricsSourcesDialog(
                                     order = lyricsOrder,
@@ -4666,36 +4750,75 @@ fun BitChordDesktopApp() {
                             }
                             }
                         }
-                        overlays.replay -> DesktopReplayPage(
+                        overlays.replay -> SonicDeckReplayHistoryStage(
                             summary = replaySummary,
                             period = replayPeriod,
-                            holder = replayHolder,
+                            historySongsInput = remoteHistory.ifEmpty { history },
+                            selectedSong = selectedSong,
                             onPeriodChange = { replayPeriod = it },
-                            onPlaySong = { playSong(it) },
+                            onPlayTopMix = {
+                                val topList = replaySummary.songs.map { it.song }.ifEmpty { remoteHistory.ifEmpty { history } }
+                                if (topList.isNotEmpty()) {
+                                    playSongs(topList, 0, DesktopQueueSource("Replay Mix", PlaybackSourceType.HISTORY))
+                                }
+                            },
+                            onPlaySong = { playSong(it, source = DesktopQueueSource("Replay", PlaybackSourceType.HISTORY)) },
                             onOpenArtist = ::openArtistByName,
-                            contentPadding = contentPadding,
-                            listState = replayListState,
+                            contentPadding = PaddingValues(bottom = sharedPagePadding.calculateBottomPadding()),
                         )
-                        openedArtist != null -> DesktopArtistPage(
-                            state = artistState,
-                            fallbackName = openedArtist!!.name,
-                            onRetry = {
-                                artistState = UiState.Loading
-                                artistReloads++
-                            },
-                            onPlaySongs = { songs, index ->
-                                playSongs(songs, index, openedArtist?.let { artistSource(it) })
-                            },
-                            onShuffle = { songs ->
-                                playSongs(songs, 0, openedArtist?.let { artistSource(it) })
-                            },
-                            onOpenMenu = { song -> openMenu(song) },
-                            onShelfItemClick = ::openShelfItem,
-                            // A channel subscription is the account's, so a guest is never shown
-                            // the button.
-                            onToggleSubscription = if (youtubeSignedIn) ::toggleSubscription else null,
-                            contentPadding = contentPadding,
-                        )
+                        openedArtist != null -> {
+                            when (val st = artistState) {
+                                is UiState.Loading -> DesktopPageScaffold(contentPadding) {
+                                    DesktopLoadingPage("Loading ${openedArtist!!.name}…")
+                                }
+                                is UiState.Error -> DesktopPageScaffold(contentPadding) {
+                                    DesktopErrorPage(st.message) {
+                                        artistState = UiState.Loading
+                                        artistReloads++
+                                    }
+                                }
+                                is UiState.Success -> {
+                                    val page = st.data
+                                    val artistDiscography = remember(page.sections) {
+                                        page.sections.flatMap { it.items }.filter { it.browseId != null }
+                                    }
+                                    val leadRelease = artistDiscography.firstOrNull()
+                                    SonicDeckArtistAlbumStage(
+                                        artistName = page.name ?: openedArtist!!.name,
+                                        artistBio = page.description,
+                                        bannerUrl = page.thumbnailUrl ?: leadRelease?.thumbnailUrl ?: page.songs.firstOrNull()?.thumbnailUrl,
+                                        telemetryTag = page.monthlyListenerCount ?: page.subscriberCountText ?: "ARTIST // CATALOG",
+                                        releaseTitle = leadRelease?.title ?: "Top Tracks",
+                                        releaseSubtitle = leadRelease?.subtitle?.ifBlank { "FEATURED RELEASE" } ?: "TOP TRACKS // SELECTION",
+                                        releaseCoverUrl = leadRelease?.thumbnailUrl ?: page.songs.firstOrNull()?.thumbnailUrl,
+                                        songs = page.songs,
+                                        discography = artistDiscography,
+                                        selectedSong = selectedSong,
+                                        subscribed = page.subscription?.subscribed,
+                                        onToggleSubscribe = if (youtubeSignedIn && page.subscription != null) {
+                                            { toggleSubscription(page.subscription!!) }
+                                        } else {
+                                            null
+                                        },
+                                        onBack = ::goBack,
+                                        backLabel = "Back to Artists",
+                                        onPlayAlbum = {
+                                            if (page.songs.isNotEmpty()) {
+                                                playSongs(page.songs, 0, openedArtist?.let { artistSource(it) })
+                                            }
+                                        },
+                                        onQueueAlbum = {
+                                            page.songs.forEach(::addToQueue)
+                                        },
+                                        onPlaySong = { _, idx ->
+                                            playSongs(page.songs, idx, openedArtist?.let { artistSource(it) })
+                                        },
+                                        onOpenRelease = ::openShelfItem,
+                                        contentPadding = PaddingValues(bottom = sharedPagePadding.calculateBottomPadding()),
+                                    )
+                                }
+                            }
+                        }
                         openedCollection?.loading == true -> DesktopPageScaffold(contentPadding) {
                             Box(Modifier.fillMaxSize()) {
                                 val error = collectionError
@@ -4707,45 +4830,90 @@ fun BitChordDesktopApp() {
                                 }
                             }
                         }
-                        openedCollection != null -> DesktopCollectionPage(
-                            collection = openedCollection!!,
-                            loadingMore = collectionLoadingMore,
-                            onLoadMore = ::loadMoreCollectionSongs,
-                            onRename = { overlays.rename = true }.takeIf { openedCollection?.owned == true },
-                            onShare = openedCollection
-                                ?.takeIf { it.type == BrowseType.ALBUM || it.type == BrowseType.PLAYLIST }
-                                ?.let { collection -> { shareCollection(collection) } },
-                            onDelete = { overlays.delete = true }.takeIf { openedCollection?.owned == true },
-                            onReorder = { overlays.reorder = true }.takeIf {
-                                openedCollection?.owned == true && openedCollection?.type == BrowseType.PLAYLIST
-                            },
-                            onRemoveFromPlaylist = ::removeFromOpenPlaylist
-                                .takeIf { openedCollection?.owned == true },
-                            likedIds = likedIds,
-                            onPlaySongs = { songs, index ->
-                                playSongs(songs, index, openedCollection?.let { collectionSource(it) })
-                            },
-                            onShuffle = { songs ->
-                                playSongs(songs.shuffled(), 0, openedCollection?.let { collectionSource(it) })
-                            },
-                            onDownloadAll = ::downloadAll,
-                            animatedCanvas = animatedCanvas,
-                            onToggleLike = { song ->
-                                toggleLike(song)
-                            },
-                            onAddToPlaylist = { playlistTarget = it },
-                            onDownload = ::downloadSong,
-                            downloadedIds = downloads.map(Song::videoId).toSet(),
-                            downloadInProgress = downloadInProgress,
-                            contentPadding = contentPadding,
-                            onArtistClick = ::openArtistByName,
-                            onAlbumClick = ::openSongAlbum,
-                        )
+                        openedCollection != null -> {
+                            val col = openedCollection!!
+                            val localMatch = playlists.firstOrNull { it.id == col.browseId }
+                            if (col.type == BrowseType.PLAYLIST) {
+                                val canEditList = localMatch != null || col.owned == true
+                                SonicDeckPlaylistStage(
+                                    title = col.title,
+                                    subtitle = col.subtitle,
+                                    songs = col.songs,
+                                    canEdit = canEditList,
+                                    crossfadeSeconds = crossfadeSeconds,
+                                    onCrossfadeChange = { value ->
+                                        crossfadeSeconds = value
+                                        persistence.saveString("crossfade_seconds", value.toString())
+                                    },
+                                    onPlayMix = {
+                                        if (col.songs.isNotEmpty()) {
+                                            playSongs(col.songs, 0, collectionSource(col))
+                                        }
+                                    },
+                                    onAddTracks = { overlays.quickSearch = true },
+                                    onPlaySong = { song ->
+                                        val idx = col.songs.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0)
+                                        playSongs(col.songs, idx, collectionSource(col))
+                                    },
+                                    onRemoveSongs = { ids ->
+                                        if (localMatch != null) {
+                                            val updatedSongs = localMatch.songs.filterNot { it.videoId in ids }
+                                            playlists = playlists.map { p -> if (p.id == localMatch.id) p.copy(songs = updatedSongs) else p }
+                                            persistence.savePlaylists(playlists)
+                                            openedCollection = col.copy(songs = updatedSongs)
+                                        } else if (col.owned == true) {
+                                            col.songs.filter { it.videoId in ids }.forEach(::removeFromOpenPlaylist)
+                                        }
+                                    },
+                                    onMoveUp = { videoId ->
+                                        if (localMatch != null) {
+                                            val cur = localMatch.songs.toMutableList()
+                                            val idx = cur.indexOfFirst { it.videoId == videoId }
+                                            if (idx > 0) {
+                                                val moved = cur.removeAt(idx)
+                                                cur.add(idx - 1, moved)
+                                                playlists = playlists.map { p -> if (p.id == localMatch.id) p.copy(songs = cur) else p }
+                                                persistence.savePlaylists(playlists)
+                                                openedCollection = col.copy(songs = cur)
+                                            }
+                                        } else if (col.owned == true) {
+                                            overlays.reorder = true
+                                        }
+                                    },
+                                    onRename = { overlays.rename = true }.takeIf { canEditList },
+                                    onShare = { shareCollection(col) }.takeIf { localMatch == null },
+                                    onDelete = { overlays.delete = true }.takeIf { canEditList },
+                                    contentPadding = PaddingValues(bottom = sharedPagePadding.calculateBottomPadding()),
+                                )
+                            } else {
+                                val leadArtist = col.songs.firstOrNull()?.artist ?: col.subtitle.substringBefore(" • ").ifBlank { col.title }
+                                SonicDeckArtistAlbumStage(
+                                    artistName = leadArtist,
+                                    artistBio = col.subtitle,
+                                    bannerUrl = col.thumbnailUrl ?: col.songs.firstOrNull()?.thumbnailUrl,
+                                    telemetryTag = "ALBUM // HI-RES STREAM",
+                                    releaseTitle = col.title,
+                                    releaseSubtitle = col.subtitle.ifBlank { "SELECTED RELEASE" },
+                                    releaseCoverUrl = col.thumbnailUrl ?: col.songs.firstOrNull()?.thumbnailUrl,
+                                    songs = col.songs,
+                                    discography = emptyList(),
+                                    selectedSong = selectedSong,
+                                    onBack = ::goBack,
+                                    backLabel = "Back to Library",
+                                    onPlayAlbum = {
+                                        if (col.songs.isNotEmpty()) {
+                                            playSongs(col.songs, 0, collectionSource(col))
+                                        }
+                                    },
+                                    onQueueAlbum = { col.songs.forEach(::addToQueue) },
+                                    onPlaySong = { _, idx -> playSongs(col.songs, idx, collectionSource(col)) },
+                                    onOpenRelease = ::openShelfItem,
+                                    contentPadding = PaddingValues(bottom = sharedPagePadding.calculateBottomPadding()),
+                                )
+                            }
+                        }
                         selectedMoodGenre != null -> {
                             val genre = selectedMoodGenre!!
-                            // An album's or playlist's own page is the release: its cover, its credit
-                            // and the tracks as a table, the way Music draws one. A mood or a
-                            // category keeps the shelves it always had.
                             val release = genre.browseId.startsWith(DesktopAppleBrowseClient.PAGE_PREFIX) &&
                                 (genre.browseId.contains("/playlist/") || genre.browseId.contains("/album/"))
                             if (release) {
@@ -4756,8 +4924,6 @@ fun BitChordDesktopApp() {
                                     videoId = null,
                                     browseId = genre.browseId,
                                 )
-                                // The last segment of the page's own URL is the release's Apple id,
-                                // and Apple files its motion artwork under that rather than its name.
                                 val appleId = genre.browseId
                                     .removePrefix(DesktopAppleBrowseClient.PAGE_PREFIX)
                                     .substringBefore('#').substringBefore('?')
@@ -4793,199 +4959,48 @@ fun BitChordDesktopApp() {
                                 )
                             }
                         }
-                        destination == DesktopDestination.LISTEN_NOW -> DesktopAppleFeedPage(
-                            state = homeWithCharts,
-                            listState = homeListState,
-                            onItemClick = ::openShelfItem,
-                            onRetry = { loadHome(); appleBrowseReloads++ },
-                            contentPadding = sharedPagePadding,
-                            title = DesktopStrings["d_home", "Home"],
-                            onItemMenu = ::openShelfMenu,
-                            onLoadMore = ::loadMoreHome,
-                            loadingMore = homeLoadingMore,
-                            recentlyPlayedLoading = homeRecentsLoading,
-                        )
-                        destination == DesktopDestination.EXPLORE -> DesktopAppleFeedPage(
-                            title = DesktopStrings["d_new", "New"],
-                            state = appleBrowseState,
-                            listState = exploreListState,
-                            contentPadding = sharedPagePadding,
-                            onItemClick = ::openShelfItem,
-                            onRetry = { appleBrowseReloads++ },
-                            onItemMenu = ::openShelfMenu,
-                            playingRadioKey = radioPlayback.station?.id,
-                        )
-                        destination == DesktopDestination.SEARCH -> Box(Modifier.fillMaxSize().background(DesktopPageGround())) {
-                            val fieldFocus = remember { FocusRequester() }
-                            val fieldFocusOwner = LocalFocusManager.current
-                            LaunchedEffect(searchFocusRequested) {
-                                if (searchFocusRequested) {
-                                    fieldFocus.requestFocus()
-                                    searchFocusRequested = false
-                                }
-                            }
-                            // The dropdown closes by taking the caret away, and taking the caret away
-                            // has to close the dropdown; the two are the same event seen from either
-                            // side, so both directions set the one flag.
-                            fun closeSearchDropdown() {
-                                searchDropdown = false
-                                fieldFocusOwner.clearFocus()
-                            }
-                            Column(Modifier.fillMaxSize()) {
-                                DesktopAppleSearchBar(
-                                    query = query,
-                                    onQueryChange = ::editQuery,
-                                    onSubmit = ::search,
-                                    focusRequester = fieldFocus,
-                                    // Only the arrival of the caret opens the list. Losing it does not
-                                    // close the list: pressing a row takes the caret away on the way
-                                    // down, and a list that folded at that moment would be gone before
-                                    // the release the row is waiting for, swallowing every pick. An
-                                    // outside press closes it through the dropdown's own dismiss layer.
-                                    onFocusedChange = { focused -> if (focused) searchDropdown = true },
-                                )
-                            // Where a search has not been asked for yet, the page stays on its
-                            // categories grid while the field is being typed into: the dropdown
-                            // over the field carries the completions, and the page beneath it has
-                            // nothing better to say until something is actually searched.
-                            if (!searchCommitted) AppleScrollbarBox(searchListState, Modifier.fillMaxSize()) {
-                                DesktopAppleCategories(
-                                    state = browseCategories,
-                                    listState = searchListState,
-                                    contentPadding = sharedPagePadding,
-                                    onCategoryClick = ::openMoodGenre,
-                                    onRetry = { exploreReloads++ },
-                                )
-                            } else SearchScreen(
-                            query = query,
-                            onQueryChange = ::editQuery,
-                            filter = searchFilter,
-                            // The playing row's indicator, as the phone passes it: the engine's
-                            // live state, not the selection a track change publishes behind it.
-                            currentSong = playback.song,
-                            isPlaying = playback.isPlaying,
-                            onFilterChange = {
-                                searchFilter = it
-                                if (query.isNotBlank()) search()
-                            },
-                            results = when {
-                                searchLoading -> UiState.Loading
-                                searchError != null -> UiState.Error(searchError!!)
-                                searchCommitted -> UiState.Success(searchRows)
-                                else -> null
-                            },
-                            loadingMore = false,
-                            onLoadMore = {},
-                            listState = searchListState,
-                            scrollResetTrigger = searchScrollReset,
-                            focusRequested = searchFocusRequested,
-                            onFocusHandled = { searchFocusRequested = false },
-                            onSongClick = { songs, index ->
-                                songs.getOrNull(index)?.let { song ->
+                        destination == DesktopDestination.LISTEN_NOW ||
+                            destination == DesktopDestination.EXPLORE ||
+                            destination == DesktopDestination.SEARCH -> {
+                            val homeList = (homeWithCharts as? UiState.Success)?.data.orEmpty()
+                            SonicDeckBrowseSearchRadioStage(
+                                query = query,
+                                onQueryChange = ::editQuery,
+                                onSubmitSearch = ::search,
+                                searchResults = searchRows,
+                                searchLoading = searchLoading,
+                                homeShelves = homeList,
+                                browseShelves = appleShelves,
+                                localSongs = localSongs,
+                                downloads = downloads,
+                                playingRadioStationId = radioPlayback.station?.id,
+                                selectedSong = selectedSong,
+                                onStartSeededRadio = {
+                                    val seed = selectedSong
+                                        ?: downloads.firstOrNull()
+                                        ?: localSongs.firstOrNull()
+                                        ?: history.firstOrNull()
+                                    if (seed != null) {
+                                        startRadio(seed)
+                                    } else {
+                                        appleShelves
+                                            .mapNotNull { DesktopRadioClient.playableStations(it) }
+                                            .flatMap { it.items }
+                                            .firstOrNull()
+                                            ?.let(::openShelfItem)
+                                    }
+                                },
+                                onTuneRadioItem = ::openShelfItem,
+                                onOpenShelfItem = ::openShelfItem,
+                                onOpenBrowseItem = ::openBrowseItem,
+                                onPlaySong = { song ->
                                     recordSongSearch(song)
-                                    playSong(song, source = DesktopQueueSource(DesktopStrings["search", "Search"], PlaybackSourceType.SEARCH))
-                                }
-                            },
-                            onSongLongPress = ::openMenu,
-                            onSongSwipe = { song ->
-                                if (DesktopAppUiHost.swipeToPlayNext.value) playNext(song) else addToQueue(song)
-                            },
-                            onTopResultPlay = { song ->
-                                recordSongSearch(song)
-                                playSong(song, source = DesktopQueueSource(DesktopStrings["search", "Search"], PlaybackSourceType.SEARCH))
-                            },
-                            onTopResultPlaylist = { song ->
-                                recordSongSearch(song)
-                                playlistTarget = song
-                            },
-                            onBrowseClick = { item ->
-                                recordBrowseSearch(item)
-                                openBrowseItem(item)
-                            },
-                            history = searchHistory,
-                            // The completions and their media rows belong to the dropdown over the
-                            // field now, so the page beneath stays on results and recent picks.
-                            suggestions = emptyList(),
-                            typeaheadResults = emptyList(),
-                            onSubmit = ::search,
-                            onSuggestionClick = ::runSearch,
-                            onHistoryClick = { entity ->
-                                // Going back to a recent does not record it again, as on the phone.
-                                when (entity.entityType) {
-                                    EntityType.TRACK -> playSong(
-                                        Song(
-                                            videoId = entity.id,
-                                            title = entity.title,
-                                            artist = entity.subtitle,
-                                            thumbnailUrl = entity.artworkUrl,
-                                        ),
-                                        source = DesktopQueueSource(entity.title, PlaybackSourceType.SEARCH),
-                                    )
-                                    EntityType.ARTIST -> openArtist(entity.id, entity.title)
-                                    EntityType.ALBUM, EntityType.PLAYLIST -> openBrowseItem(
-                                        BrowseItem(
-                                            browseId = entity.id,
-                                            title = entity.title,
-                                            subtitle = entity.subtitle,
-                                            thumbnailUrl = entity.artworkUrl,
-                                            type = if (entity.entityType == EntityType.ALBUM) BrowseType.ALBUM else BrowseType.PLAYLIST,
-                                        ),
-                                    )
-                                }
-                            },
-                            onHistoryRemove = DesktopSearchHistory::remove,
-                            onHistoryClear = DesktopSearchHistory::clear,
-                            contentPadding = sharedPagePadding,
-                            topPadding = 0.dp,
-                            showField = false,
-                        )
-                            }
-                            if (searchDropdown) {
-                                val typing = searchTyping && query.isNotBlank()
-                                DesktopAppleSearchTypeahead(
-                                    query = query,
-                                    // The typed text leads the completions, put there by the
-                                    // keystroke rather than taken from the response.
-                                    terms = if (!typing) emptyList() else
-                                        listOf(query) + searchSuggestions.filterNot { it.equals(query, ignoreCase = true) },
-                                    recentTerms = recentSearchTerms,
-                                    results = if (typing) searchTypeahead else emptyList(),
-                                    onTerm = { term ->
-                                        closeSearchDropdown()
-                                        runSearch(term)
-                                    },
-                                    onClearTerms = { DesktopSearchTermHistory.clear() },
-                                    onPickEntity = { row ->
-                                        closeSearchDropdown()
-                                        when (row) {
-                                            is SearchResult.TopTrack -> {
-                                                recordSongSearch(row.song)
-                                                playSong(row.song, source = DesktopQueueSource(DesktopStrings["search", "Search"], PlaybackSourceType.SEARCH))
-                                            }
-                                            is SearchResult.Track -> {
-                                                recordSongSearch(row.song)
-                                                playSong(row.song, source = DesktopQueueSource(DesktopStrings["search", "Search"], PlaybackSourceType.SEARCH))
-                                            }
-                                            is SearchResult.Browse -> {
-                                                recordBrowseSearch(row.item)
-                                                val id = row.item.browseId
-                                                if (id.startsWith(LOCAL_PLAYLIST_PREFIX)) {
-                                                    playlists.firstOrNull { it.id == id.removePrefix(LOCAL_PLAYLIST_PREFIX) }
-                                                        ?.let(::openPlaylist)
-                                                } else openBrowseItem(row.item)
-                                            }
-                                        }
-                                    },
-                                    onDismiss = { closeSearchDropdown() },
-                                    modifier = Modifier.align(Alignment.TopCenter),
-                                )
-                            }
+                                    playSong(song, source = DesktopQueueSource("Catalog", PlaybackSourceType.SEARCH))
+                                },
+                                contentPadding = PaddingValues(bottom = sharedPagePadding.calculateBottomPadding()),
+                            )
                         }
                         destination == DesktopDestination.LIBRARY && libraryShowAll != null -> Column(Modifier.fillMaxWidth().fillMaxSize()) {
-                            // Every page's header, in every state of this one: the sidebar
-                            // shortcut names the page after itself, a shelf's "Show all" after
-                            // the shelf. The phone keeps the grid's sort beside it, in the bar
-                            // above; here it sits at the end of the title row.
                             AppleBrowsePageTitle(libraryShortcut ?: libraryShowAll!!.title) { DesktopLibrarySortMenu() }
                             AppleScrollbarBox(libraryGridState, Modifier.weight(1f).fillMaxWidth()) {
                                 LibraryGridPage(
@@ -5000,59 +5015,86 @@ fun BitChordDesktopApp() {
                                 )
                             }
                         }
-                        destination == DesktopDestination.LIBRARY -> LibraryScreen(
-                            signedIn = youtubeSignedIn,
-                            state = libraryState,
-                            listState = libraryListState,
-                            onShelfItemClick = ::openLibraryItem,
-                            onShelfItemLongPress = { item -> if (item.videoId != null) openMenu(item.toSong()) },
-                            onNewPlaylist = { overlays.playlistDialog = true },
-                            onSignIn = { overlays.accounts = true },
-                            onRetry = ::reloadLibrary,
-                            refreshing = false,
-                            onRefresh = ::reloadLibrary,
-                            pullState = rememberPullToRefreshState(),
-                            contentPadding = PaddingValues(bottom = sharedPagePadding.calculateBottomPadding()),
-                            // Library's own gutter is the measure every other page
-                            // uses, so the page takes no inset of its own.
-                            modifier = Modifier,
-                            links = libraryLinks,
-                            deviceItems = libraryDeviceItems,
-                            titleRow = { AppleBrowsePageTitle(DesktopStrings["library", "Library"]) },
-                        )
-                        destination == DesktopDestination.HISTORY -> DesktopHistoryPage(
-                            // The account's history when there is one, and what
-                            // this computer played when there is not.
-                            history = remoteHistory.ifEmpty { history },
-                            onSongClick = { playSong(it, source = DesktopQueueSource(DesktopStrings["history", "History"], PlaybackSourceType.HISTORY)) },
-                            contentPadding = contentPadding,
-                            onMenu = ::openShelfMenu,
-                        )
-                        destination == DesktopDestination.DOWNLOADS -> Box(Modifier.fillMaxSize()) {
-                            DesktopDownloadsPage(
-                                downloads = downloads,
-                                onSongClick = { playSong(it, source = DesktopQueueSource(DesktopStrings["downloads", "Downloads"], PlaybackSourceType.BROWSE)) },
-                                contentPadding = contentPadding,
-                                menu = { song -> songMenu(song) },
-                            )
-                            // Only while there is a queue to look at.
-                            if (downloadInProgress.isNotEmpty()) {
-                                DesktopActionButton(
-                                    "Queue · ${downloadInProgress.size}",
-                                    BitChordIcons.Download,
-                                    onClick = { overlays.downloadManager = true },
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(end = 28.dp, bottom = 28.dp + contentPadding.calculateBottomPadding()),
-                                )
+                        destination == DesktopDestination.LIBRARY -> {
+                            val libraryShelves = (libraryState as? UiState.Success)?.data?.shelves.orEmpty()
+                            val albumItems = remember(libraryShelves, appleShelves) {
+                                (libraryShelves + appleShelves).flatMap { shelf -> shelf.items }
+                                    .filter { item ->
+                                        item.browseId != null &&
+                                            !item.browseId!!.startsWith(LOCAL_PLAYLIST_PREFIX) &&
+                                            !DesktopRadioClient.isStation(item)
+                                    }
+                                    .distinctBy { item -> item.browseId ?: item.title }
+                                    .map { item ->
+                                        BrowseItem(
+                                            browseId = item.browseId.orEmpty(),
+                                            title = item.title,
+                                            subtitle = item.subtitle,
+                                            thumbnailUrl = item.thumbnailUrl,
+                                            type = if (item.browseId.orEmpty().contains("VL")) BrowseType.PLAYLIST else BrowseType.ALBUM,
+                                        )
+                                    }
                             }
+                            val librarySongs = remember(libraryShelves, localSongs, downloads, history) {
+                                val fromShelves = libraryShelves.flatMap { shelf -> shelf.items }
+                                    .filter { item -> item.videoId != null }
+                                    .map { item -> item.toSong() }
+                                (fromShelves + downloads + localSongs + history).distinctBy { song -> song.videoId }
+                            }
+                            SonicDeckLibraryStage(
+                                songs = librarySongs,
+                                albums = albumItems,
+                                selectedSong = selectedSong,
+                                onPlaySong = { song, list ->
+                                    val idx = list.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0)
+                                    playSongs(
+                                        list,
+                                        idx,
+                                        DesktopQueueSource(DesktopStrings["library", "Library"], PlaybackSourceType.BROWSE),
+                                    )
+                                },
+                                onOpenAlbum = { album -> openBrowseItem(album) },
+                                contentPadding = PaddingValues(bottom = sharedPagePadding.calculateBottomPadding()),
+                            )
                         }
-                        destination == DesktopDestination.LOCAL_MUSIC -> DesktopLocalMusicPage(
-                            songs = localSongs,
-                            onSongClick = { playSong(it, source = DesktopQueueSource(DesktopStrings["local_music", "Local Music"], PlaybackSourceType.BROWSE)) },
-                            contentPadding = contentPadding,
-                            menu = { song -> songMenu(song) },
+                        destination == DesktopDestination.HISTORY -> SonicDeckReplayHistoryStage(
+                            summary = replaySummary,
+                            period = replayPeriod,
+                            historySongsInput = remoteHistory.ifEmpty { history },
+                            selectedSong = selectedSong,
+                            onPeriodChange = { replayPeriod = it },
+                            onPlayTopMix = {
+                                val topList = replaySummary.songs.map { it.song }.ifEmpty { remoteHistory.ifEmpty { history } }
+                                if (topList.isNotEmpty()) {
+                                    playSongs(topList, 0, DesktopQueueSource("Replay Mix", PlaybackSourceType.HISTORY))
+                                }
+                            },
+                            onPlaySong = { playSong(it, source = DesktopQueueSource(DesktopStrings["history", "History"], PlaybackSourceType.HISTORY)) },
+                            onOpenArtist = ::openArtistByName,
+                            contentPadding = PaddingValues(bottom = sharedPagePadding.calculateBottomPadding()),
                         )
+                        destination == DesktopDestination.DOWNLOADS || destination == DesktopDestination.LOCAL_MUSIC -> {
+                            val activeDownloadsMap by DesktopDownloadQueue.active.collectAsState()
+                            SonicDeckDownloadsLocalStage(
+                                downloads = downloads,
+                                localSongs = localSongs,
+                                activeDownloads = activeDownloadsMap,
+                                selectedSong = selectedSong,
+                                onAddFolder = {
+                                    DesktopLocalMusic.chooseFolder()?.let { chosen ->
+                                        DesktopLocalMusic.setFolder(chosen)
+                                        localMusicRevision++
+                                    }
+                                },
+                                onRescanLibrary = {
+                                    DesktopDownloadQueue.reconcile()
+                                    localMusicRevision++
+                                },
+                                onCancelDownload = DesktopDownloadQueue::cancel,
+                                onPlaySong = { playSong(it, source = DesktopQueueSource("Offline Vault", PlaybackSourceType.BROWSE)) },
+                                contentPadding = PaddingValues(bottom = sharedPagePadding.calculateBottomPadding()),
+                            )
+                        }
                     }
                 }
                 }
@@ -5398,29 +5440,17 @@ internal fun DesktopSearchField(
 private fun DesktopFrame(
     containerColor: Color,
     modifier: Modifier = Modifier,
-    /**
-     * The open page's own colours, painted across the whole window rather than only the content
-     * area, so the title bar, top bar and sidebar take their tint from the page they are framing
-     * instead of staying a flat slab beside it.
-     */
-    /** Receives true when its solid base should be left clear for the system material. */
     backdrop: @Composable (transparentBase: Boolean) -> Unit,
     topBar: @Composable (Boolean) -> Unit,
     sidebar: @Composable () -> Unit,
-    bottomBar: @Composable (Boolean) -> Unit,
+    bottomBar: @Composable (Boolean) -> Unit = {},
     pageNavigation: @Composable (Boolean) -> Unit,
-    /** The column on the far side of the page — the lyrics or the queue, when one is open. */
     trailing: @Composable () -> Unit = {},
-    /** The page's own list, so its overlay scrollbar can follow it without being handed by each page. */
     pageScroll: LazyListState? = null,
     overlay: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    // Held out here rather than inside the constraints box.
     val haze = remember { HazeState() }
-    // With a system material active, the window stays clear under its chrome. The app-background
-    // preference decides whether the page and side column also stay clear or retain their solid
-    // gray ground.
     val material by DesktopWindowBackdrop.active.collectAsState()
     val appBackground by DesktopWindowBackdrop.appBackground.collectAsState()
     val glass = material != DesktopBackdrop.OFF
@@ -5434,51 +5464,39 @@ private fun DesktopFrame(
                 .then(if (roundCorners) Modifier.clip(RoundedCornerShape(10.dp)) else Modifier)
                 .then(if (glass) Modifier else Modifier.background(containerColor)),
         ) {
-            // Both sources of the same state: the chrome blurs the backdrop behind it, and the
-            // floating bottom bar blurs the page scrolling under it.
             if (!glass) Box(Modifier.fillMaxSize().hazeSource(haze)) { backdrop(false) }
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val compact = maxWidth < 900.dp
-                        Row(Modifier.fillMaxSize()) {
-                            if (!compact) sidebar()
-                            Column(Modifier.weight(1f).fillMaxHeight()) {
-                                if (compact && DesktopPlatform.drawsOwnWindowFrame) {
-                                    DesktopTitleBarDragArea(Modifier.fillMaxWidth().height(40.dp)) {
-                                        Box(Modifier.fillMaxSize().padding(start = 10.dp), contentAlignment = Alignment.CenterStart) { DesktopWindowButtons() }
-                                    }
-                                }
-                                Row(Modifier.fillMaxWidth().weight(1f)) {
-                                    Box(
-                                        Modifier.weight(1f).fillMaxHeight()
-                                            .then(if (glass && !materialBehindApp) Modifier.background(containerColor) else Modifier),
-                                    ) {
-                                        Box(Modifier.fillMaxSize().hazeSource(haze)) {
-                                            if (glass) backdrop(materialBehindApp)
-                                            // The room the floating bottom bar leaves at the foot of
-                                            // the page, handed to the page as its own bottom padding.
-                                            val pageInsets = PaddingValues(bottom = if (compact) 154.dp else 90.dp)
-                                            if (pageScroll != null) {
-                                                AppleScrollbarBox(pageScroll, Modifier.fillMaxSize()) { content(pageInsets) }
-                                            } else {
-                                                content(pageInsets)
-                                            }
+                        Column(Modifier.fillMaxSize()) {
+                            // Top Integrated Transport & Digital LCD Deck
+                            DesktopTitleBarDragArea(Modifier.fillMaxWidth()) {
+                                topBar(compact)
+                            }
+                            // 3-Pane Desktop Workstation (220dp Sidebar | 1fr Stage | 320dp Audio Rack)
+                            Row(Modifier.fillMaxWidth().weight(1f)) {
+                                if (!compact) sidebar()
+                                Box(
+                                    Modifier.weight(1f).fillMaxHeight()
+                                        .then(if (glass && !materialBehindApp) Modifier.background(containerColor) else Modifier),
+                                ) {
+                                    Box(Modifier.fillMaxSize().hazeSource(haze)) {
+                                        if (glass) backdrop(materialBehindApp)
+                                        val pageInsets = PaddingValues(bottom = if (compact) 72.dp else 16.dp)
+                                        if (pageScroll != null) {
+                                            AppleScrollbarBox(pageScroll, Modifier.fillMaxSize()) { content(pageInsets) }
+                                        } else {
+                                            content(pageInsets)
                                         }
-                                        // The strip the page's navigation floats in is window
-                                        // furniture as much as the sidebar's caption row is: together
-                                        // they carry the whole top edge of the window, so the pointer
-                                        // can pick BitChord up anywhere along it and the system can
-                                        // snap it to an edge. The gesture sits underneath the content,
-                                        // so Back, the account button and anything else in the strip
-                                        // keeps its own clicks.
-                                        DesktopTitleBarDragArea(
-                                            Modifier.align(Alignment.TopStart).fillMaxWidth()
-                                                .padding(horizontal = 10.dp, vertical = 10.dp),
-                                        ) { pageNavigation(compact) }
-                                        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = if (compact) 82.dp else 20.dp)) { topBar(compact) }
-                                        if (compact) Box(Modifier.align(Alignment.BottomCenter)) { bottomBar(true) }
                                     }
+                                    DesktopTitleBarDragArea(
+                                        Modifier.align(Alignment.TopStart).fillMaxWidth()
+                                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                                    ) { pageNavigation(compact) }
+                                    if (compact) Box(Modifier.align(Alignment.BottomCenter)) { bottomBar(true) }
+                                }
+                                if (!compact) {
                                     Box(
                                         Modifier.fillMaxHeight()
                                             .then(if (glass && !materialBehindApp) Modifier.background(containerColor) else Modifier),
@@ -6953,7 +6971,7 @@ private fun DesktopSettingsScreen(
 /** The line at the foot of the settings sheet, as Android has it. */
 @Composable
 private fun DesktopSettingsFooter(onLicenses: () -> Unit) {
-    val version = remember { System.getProperty("bitchord.version") ?: "2.0.0" }
+    val version = remember { System.getProperty("bitchord.version") ?: "2.1.0" }
     val linkStyles = TextLinkStyles(
         style = SpanStyle(color = DesktopAccent, textDecoration = TextDecoration.Underline),
     )

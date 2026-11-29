@@ -175,6 +175,8 @@ private fun desktopMain() = application {
                 DesktopWindowBackdrop.apply()
             }
         }
+        val savedFullSize = remember { arrayOf(openingSize) }
+        val inMiniWindow = remember { arrayOf(false) }
         val actions = remember {
             DesktopWindowActions(
                 minimize = {
@@ -203,6 +205,38 @@ private fun desktopMain() = application {
                 // The same door the system's close button went through, so the tray keeps the
                 // process alive exactly as it did before.
                 close = { if (DesktopWindowVisibility.onCloseRequest()) exitApplication() },
+                setMiniMode = { mini, shaded ->
+                    val transform = composeWindow.graphicsConfiguration.defaultTransform
+                    if (mini) {
+                        if (!inMiniWindow[0]) {
+                            savedFullSize[0] = state.size
+                            inMiniWindow[0] = true
+                        }
+                        val targetWidth = 420.dp
+                        val targetHeight = if (shaded) 52.dp else 232.dp
+                        composeWindow.minimumSize = Dimension(
+                            (360.0 * transform.scaleX).roundToInt(),
+                            ((if (shaded) 48.0 else 210.0) * transform.scaleY).roundToInt(),
+                        )
+                        state.size = androidx.compose.ui.unit.DpSize(targetWidth, targetHeight)
+                        composeWindow.size = Dimension(
+                            (targetWidth.value * transform.scaleX).roundToInt(),
+                            (targetHeight.value * transform.scaleY).roundToInt(),
+                        )
+                    } else if (inMiniWindow[0]) {
+                        inMiniWindow[0] = false
+                        val restored = savedFullSize[0]
+                        composeWindow.minimumSize = Dimension(
+                            (MIN_WINDOW_WIDTH_DP * transform.scaleX).roundToInt(),
+                            (MIN_WINDOW_HEIGHT_DP * transform.scaleY).roundToInt(),
+                        )
+                        state.size = restored
+                        composeWindow.size = Dimension(
+                            (restored.width.value * transform.scaleX).roundToInt(),
+                            (restored.height.value * transform.scaleY).roundToInt(),
+                        )
+                    }
+                },
             )
         }
         CompositionLocalProvider(

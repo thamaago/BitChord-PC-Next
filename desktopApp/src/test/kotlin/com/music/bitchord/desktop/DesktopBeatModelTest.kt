@@ -20,11 +20,18 @@ class DesktopBeatModelTest {
         val model = File(DesktopAnalysisRuntime.modelPath(BeatTracker.MODEL_ASSET))
         assertTrue(model.isFile && model.length() > 0, "the model was not unpacked")
 
+        val env = try {
+            OrtEnvironment.getEnvironment()
+        } catch (linkage: LinkageError) {
+            println("onnxruntime native library unavailable on this platform (${linkage.message}) — skipping")
+            return
+        }
+
         val outcome = runCatching {
-            val env = OrtEnvironment.getEnvironment()
             val optLevels = listOf(
                 OrtSession.SessionOptions.OptLevel.ALL_OPT,
                 OrtSession.SessionOptions.OptLevel.BASIC_OPT,
+                OrtSession.SessionOptions.OptLevel.NO_OPT,
             )
             var lastError: Throwable? = null
             for (level in optLevels) {

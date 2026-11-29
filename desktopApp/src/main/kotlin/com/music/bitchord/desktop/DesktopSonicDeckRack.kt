@@ -279,7 +279,7 @@ internal fun DesktopSonicDeckRack(
             }
         }
 
-        // 3. Up Next Queue / Lyrics Switch
+        // 3. Queue / Lyrics Switch
         Column(
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -289,31 +289,23 @@ internal fun DesktopSonicDeckRack(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = if (showingLyrics) "LYRICS" else "UP NEXT QUEUE",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SonicDeckColors.Outline,
-                    )
-                    Text(
-                        text = if (showingLyrics) "QUEUE" else "LYRICS",
-                        style = sonicMonoStyle(size = 10, color = SonicDeckColors.Primary),
-                        modifier = Modifier
-                            .clip(SonicDeckShapes.Sm)
-                            .background(SonicDeckColors.SurfaceContainer)
-                            .border(1.dp, SonicDeckColors.OutlineVariant, SonicDeckShapes.Sm)
-                            .clickable {
-                                onSelectSidePanel(if (showingLyrics) DesktopSidePanel.QUEUE else DesktopSidePanel.LYRICS)
-                            }
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                    )
-                }
-                if (!showingLyrics) {
-                    Text(
-                        "${queue.size} TRACKS",
-                        style = sonicMonoStyle(size = 11, color = SonicDeckColors.Outline),
-                    )
-                }
+                SonicSegmentedTabs(
+                    options = listOf(
+                        false to "Queue",
+                        true to "Lyrics",
+                    ),
+                    selected = showingLyrics,
+                    onSelect = { wantLyrics ->
+                        onSelectSidePanel(if (wantLyrics) DesktopSidePanel.LYRICS else DesktopSidePanel.QUEUE)
+                    },
+                )
+                Text(
+                    text = if (showingLyrics) "SYNCED" else "${queue.size} TRACKS",
+                    style = sonicMonoStyle(
+                        size = 11,
+                        color = if (showingLyrics) SonicDeckColors.Tertiary else SonicDeckColors.Outline,
+                    ),
+                )
             }
 
             Box(

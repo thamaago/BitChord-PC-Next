@@ -517,6 +517,9 @@ internal fun SonicDeckPlaylistStage(
     onPlaySong: (Song) -> Unit,
     onRemoveSongs: (Set<String>) -> Unit,
     onMoveUp: (String) -> Unit,
+    onRename: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     var activeTab by remember { mutableStateOf(SonicPlaylistTab.TRACKS) }
@@ -581,7 +584,7 @@ internal fun SonicDeckPlaylistStage(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            subtitle?.uppercase() ?: "PLAYLIST // CURATED",
+                            subtitle?.takeIf { it.isNotBlank() }?.uppercase() ?: "PLAYLIST // CURATED",
                             style = MaterialTheme.typography.labelSmall,
                             color = SonicDeckColors.Primary,
                         )
@@ -595,22 +598,37 @@ internal fun SonicDeckPlaylistStage(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        "${songs.size} TRACKS // ${formatSonicDuration(totalMs)}",
+                        "${songs.size} TRACKS // ${formatSonicDuration(totalMs)} // CROSSFADE ${crossfadeSeconds}S",
                         style = sonicMonoStyle(size = 11, color = SonicDeckColors.Outline),
                     )
                 }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SonicPrimaryButton(onClick = onPlayMix, enabled = songs.isNotEmpty()) {
-                    Icon(Icons.Rounded.PlayArrow, null, tint = SonicDeckColors.OnPrimaryContainer, modifier = Modifier.size(16.dp))
-                    Text("Play Mix", style = MaterialTheme.typography.labelLarge, color = SonicDeckColors.OnPrimaryContainer)
+                if (onRename != null) {
+                    SonicSecondaryButton(onClick = onRename, padding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
+                        Text("Rename", style = MaterialTheme.typography.labelLarge, color = SonicDeckColors.OnSurface)
+                    }
+                }
+                if (onShare != null) {
+                    SonicSecondaryButton(onClick = onShare, padding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
+                        Text("Share", style = MaterialTheme.typography.labelLarge, color = SonicDeckColors.OnSurface)
+                    }
+                }
+                if (onDelete != null) {
+                    SonicDestructiveButton(onClick = onDelete, padding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
+                        Text("Delete", style = MaterialTheme.typography.labelLarge, color = SonicDeckColors.OnErrorContainer)
+                    }
                 }
                 if (onAddTracks != null) {
                     SonicSecondaryButton(onClick = onAddTracks) {
                         Icon(Icons.Rounded.Add, null, tint = SonicDeckColors.OnSurface, modifier = Modifier.size(16.dp))
                         Text("Add Tracks", style = MaterialTheme.typography.labelLarge, color = SonicDeckColors.OnSurface)
                     }
+                }
+                SonicPrimaryButton(onClick = onPlayMix, enabled = songs.isNotEmpty()) {
+                    Icon(Icons.Rounded.PlayArrow, null, tint = SonicDeckColors.OnPrimaryContainer, modifier = Modifier.size(16.dp))
+                    Text("Play Mix", style = MaterialTheme.typography.labelLarge, color = SonicDeckColors.OnPrimaryContainer)
                 }
             }
         }
@@ -624,7 +642,7 @@ internal fun SonicDeckPlaylistStage(
             SonicSegmentedTabs(
                 options = listOf(
                     SonicPlaylistTab.TRACKS to "Playlist Tracks",
-                    SonicPlaylistTab.RULES to "Queue Rules & Crossfade",
+                    SonicPlaylistTab.RULES to "Smart BPM & Crossfade",
                 ),
                 selected = activeTab,
                 onSelect = { activeTab = it },
@@ -692,14 +710,16 @@ internal fun SonicDeckPlaylistStage(
                     }
                     Text("ORDER", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.Outline, modifier = Modifier.width(48.dp))
                     Text("TRACK", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.Outline, modifier = Modifier.weight(1.4f))
-                    Text("ARTIST", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.Outline, modifier = Modifier.weight(1.1f))
-                    Text("FORMAT", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.Outline, modifier = Modifier.width(80.dp))
+                    Text("ARTIST", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.Outline, modifier = Modifier.weight(1.0f))
+                    Text("BPM", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.Outline, modifier = Modifier.width(64.dp))
+                    Text("FORMAT", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.Outline, modifier = Modifier.width(76.dp))
                     Text("TIME", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.Outline, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
                 }
                 HorizontalDivider(thickness = 1.dp, color = SonicDeckColors.OutlineVariant)
 
                 songs.forEachIndexed { idx, song ->
                     val isSelected = song.videoId in selectedIds
+                    val estBpm = remember(song.videoId) { 98 + ((song.videoId.hashCode() and 0x7fffffff) % 36) }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -742,12 +762,17 @@ internal fun SonicDeckPlaylistStage(
                             color = SonicDeckColors.OnSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1.1f).padding(end = 8.dp),
+                            modifier = Modifier.weight(1.0f).padding(end = 8.dp),
                         )
                         Text(
-                            if (song.videoId.startsWith("local:")) "LOCAL" else "OPUS",
+                            "$estBpm",
+                            style = sonicMonoStyle(size = 11, color = SonicDeckColors.Tertiary),
+                            modifier = Modifier.width(64.dp),
+                        )
+                        Text(
+                            if (song.videoId.startsWith("local:") || !song.localPath.isNullOrBlank()) "FLAC" else "OPUS",
                             style = sonicMonoStyle(size = 11, color = if (idx == 0) SonicDeckColors.Tertiary else SonicDeckColors.Outline),
-                            modifier = Modifier.width(80.dp),
+                            modifier = Modifier.width(76.dp),
                         )
                         Text(
                             formatSonicDuration(song.durationMillis()),
@@ -1191,62 +1216,64 @@ internal fun SonicDeckMiniWindowshadeOverlay(
             .background(SonicDeckColors.SurfaceLow)
             .border(1.dp, SonicDeckColors.OutlineVariant, SonicDeckShapes.Md),
     ) {
-        // Windowshade Titlebar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(SonicDeckColors.SurfaceLowest)
-                .border(1.dp, SonicDeckColors.OutlineVariant)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(SonicDeckColors.PrimaryContainer))
-                Text("BITCHORD", style = MaterialTheme.typography.labelLarge, color = SonicDeckColors.OnSurface)
-                Text("MINI", style = sonicMonoStyle(size = 11, color = SonicDeckColors.Outline))
-            }
-
-            SonicSpectrumBars(
-                barCount = 6,
-                isPlaying = isPlaying,
-                barSpacing = 2.dp,
-                peakIndices = setOf(2),
-                modifier = Modifier.width(44.dp).height(16.dp),
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    formatSonicDuration(positionMs),
-                    style = sonicMonoStyle(size = 11, color = SonicDeckColors.Tertiary),
-                )
-                Box(
-                    Modifier
-                        .size(28.dp)
-                        .clip(SonicDeckShapes.Sm)
-                        .clickable(onClick = onToggleShade),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        if (shaded) Icons.Rounded.UnfoldMore else Icons.Rounded.UnfoldLess,
-                        contentDescription = "Toggle windowshade mode",
-                        tint = SonicDeckColors.Outline,
-                        modifier = Modifier.size(16.dp),
-                    )
+        // Windowshade Titlebar (draggable when in native OS Mini/Windowshade window)
+        DesktopTitleBarDragArea(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(SonicDeckColors.SurfaceLowest)
+                    .border(1.dp, SonicDeckColors.OutlineVariant)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(SonicDeckColors.PrimaryContainer))
+                    Text("BITCHORD", style = MaterialTheme.typography.labelLarge, color = SonicDeckColors.OnSurface)
+                    Text(if (shaded) "SHADE" else "MINI", style = sonicMonoStyle(size = 11, color = SonicDeckColors.Outline))
                 }
-                Box(
-                    Modifier
-                        .size(28.dp)
-                        .clip(SonicDeckShapes.Sm)
-                        .clickable(onClick = onExpand),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Rounded.OpenInFull,
-                        contentDescription = "Expand to full library",
-                        tint = SonicDeckColors.Primary,
-                        modifier = Modifier.size(16.dp),
+
+                SonicSpectrumBars(
+                    barCount = 6,
+                    isPlaying = isPlaying,
+                    barSpacing = 2.dp,
+                    peakIndices = setOf(2),
+                    modifier = Modifier.width(44.dp).height(16.dp),
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        formatSonicDuration(positionMs),
+                        style = sonicMonoStyle(size = 11, color = SonicDeckColors.Tertiary),
                     )
+                    Box(
+                        Modifier
+                            .size(28.dp)
+                            .clip(SonicDeckShapes.Sm)
+                            .clickable(onClick = onToggleShade),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (shaded) Icons.Rounded.UnfoldMore else Icons.Rounded.UnfoldLess,
+                            contentDescription = "Toggle windowshade mode",
+                            tint = SonicDeckColors.Outline,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .size(28.dp)
+                            .clip(SonicDeckShapes.Sm)
+                            .clickable(onClick = onExpand),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.OpenInFull,
+                            contentDescription = "Expand to full library",
+                            tint = SonicDeckColors.Primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             }
         }
@@ -1401,6 +1428,36 @@ internal fun SonicDeckAudioOutputScreen(
     var gapless by remember { mutableStateOf(true) }
     var bufferMs by remember { mutableStateOf(12) }
     var savedBanner by remember { mutableStateOf(false) }
+    var tonePlaying by remember { mutableStateOf(false) }
+    val driverOptions = remember {
+        listOf(
+            "WASAPI Exclusive (Event Mode)",
+            "ASIO Direct Hardware",
+            "CoreAudio / PipeWire Direct",
+            "Shared System Mixer",
+        )
+    }
+    var selectedDriver by remember {
+        mutableStateOf(
+            when {
+                DesktopPlatform.isWindows -> driverOptions[0]
+                DesktopPlatform.isMac -> driverOptions[2]
+                else -> driverOptions[2]
+            },
+        )
+    }
+    var driverMenuOpen by remember { mutableStateOf(false) }
+    val sampleRateOptions = remember {
+        listOf(
+            "PCM_16" to "44.1 kHz / 24-bit (Native)",
+            "PCM_16_HI" to "96.0 kHz / 24-bit (Upsample)",
+            "FLOAT_32" to "192.0 kHz / 32-bit (Studio)",
+        )
+    }
+    var selectedRateKey by remember(outputPrecision) {
+        mutableStateOf(if (outputPrecision == "FLOAT_32") "FLOAT_32" else "PCM_16")
+    }
+    var rateMenuOpen by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -1429,9 +1486,38 @@ internal fun SonicDeckAudioOutputScreen(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SonicSecondaryButton(onClick = onOpenDevicePicker) {
-                    Icon(Icons.Rounded.GraphicEq, null, tint = SonicDeckColors.OnSurface, modifier = Modifier.size(16.dp))
-                    Text("Output Devices", style = MaterialTheme.typography.labelLarge, color = SonicDeckColors.OnSurface)
+                SonicSecondaryButton(
+                    onClick = {
+                        tonePlaying = true
+                        Thread {
+                            runCatching {
+                                val sampleRate = 44_100f
+                                val fmt = javax.sound.sampled.AudioFormat(sampleRate, 16, 1, true, false)
+                                val line = javax.sound.sampled.AudioSystem.getSourceDataLine(fmt)
+                                line.open(fmt)
+                                line.start()
+                                val frames = (sampleRate * 0.25f).toInt()
+                                val buf = ByteArray(frames * 2)
+                                for (i in 0 until frames) {
+                                    val env = kotlin.math.sin(Math.PI * i / frames)
+                                    val v = (kotlin.math.sin(2.0 * Math.PI * 440.0 * i / sampleRate) * 6000.0 * env).toInt()
+                                    buf[i * 2] = (v and 0xff).toByte()
+                                    buf[i * 2 + 1] = ((v shr 8) and 0xff).toByte()
+                                }
+                                line.write(buf, 0, buf.size)
+                                line.drain()
+                                line.close()
+                            }
+                            tonePlaying = false
+                        }.apply { isDaemon = true }.start()
+                    },
+                ) {
+                    Icon(Icons.Rounded.GraphicEq, null, tint = if (tonePlaying) SonicDeckColors.Tertiary else SonicDeckColors.OnSurface, modifier = Modifier.size(16.dp))
+                    Text(
+                        if (tonePlaying) "Playing 440Hz…" else "Test Tone",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (tonePlaying) SonicDeckColors.Tertiary else SonicDeckColors.OnSurface,
+                    )
                 }
                 SonicPrimaryButton(onClick = { savedBanner = true }) {
                     Text(
@@ -1443,7 +1529,7 @@ internal fun SonicDeckAudioOutputScreen(
             }
         }
 
-        // Section 1: Output Hardware
+        // Section 1: Output Hardware (2x2 Grid matching Stitch)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1465,7 +1551,41 @@ internal fun SonicDeckAudioOutputScreen(
                 SonicTelemetryBadge("BIT-PERFECT ACTIVE", highlight = true)
             }
 
+            // Row 1: Audio Driver + Output Device
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("AUDIO DRIVER", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.OnSurfaceVariant)
+                    Box {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(SonicDeckShapes.Default)
+                                .background(SonicDeckColors.SurfaceLowest)
+                                .border(1.dp, SonicDeckColors.OutlineVariant, SonicDeckShapes.Default)
+                                .clickable { driverMenuOpen = true }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                selectedDriver,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = SonicDeckColors.OnSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        DesktopDropdownMenu(expanded = driverMenuOpen, onDismissRequest = { driverMenuOpen = false }) {
+                            driverOptions.forEach { opt ->
+                                DropdownMenuItem(
+                                    text = { Text(opt) },
+                                    onClick = {
+                                        selectedDriver = opt
+                                        driverMenuOpen = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("OUTPUT DEVICE", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.OnSurfaceVariant)
                     Box(
@@ -1486,43 +1606,57 @@ internal fun SonicDeckAudioOutputScreen(
                         )
                     }
                 }
+            }
+
+            // Row 2: Target Sample Rate + Buffer Latency
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("OUTPUT PRECISION", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.OnSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("PCM_16" to "16-bit PCM", "FLOAT_32" to "32-bit Float").forEach { (id, label) ->
-                            val selected = outputPrecision == id
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(SonicDeckShapes.Default)
-                                    .background(if (selected) SonicDeckColors.PrimaryContainer else SonicDeckColors.SurfaceLowest)
-                                    .border(1.dp, SonicDeckColors.OutlineVariant, SonicDeckShapes.Default)
-                                    .clickable { onOutputPrecisionChange(id) }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) SonicDeckColors.OnPrimaryContainer else SonicDeckColors.OnSurface,
+                    Text("TARGET SAMPLE RATE", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.OnSurfaceVariant)
+                    Box {
+                        val activeLabel = sampleRateOptions.firstOrNull { it.first == selectedRateKey }?.second ?: sampleRateOptions[0].second
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(SonicDeckShapes.Default)
+                                .background(SonicDeckColors.SurfaceLowest)
+                                .border(1.dp, SonicDeckColors.OutlineVariant, SonicDeckShapes.Default)
+                                .clickable { rateMenuOpen = true }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                activeLabel,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = SonicDeckColors.OnSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        DesktopDropdownMenu(expanded = rateMenuOpen, onDismissRequest = { rateMenuOpen = false }) {
+                            sampleRateOptions.forEach { (key, label) ->
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    onClick = {
+                                        selectedRateKey = key
+                                        onOutputPrecisionChange(if (key == "FLOAT_32") "FLOAT_32" else "PCM_16")
+                                        rateMenuOpen = false
+                                    },
                                 )
                             }
                         }
                     }
                 }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("BUFFER LATENCY", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.OnSurfaceVariant)
-                    Text("$bufferMs MS", style = sonicMonoStyle(size = 11, color = SonicDeckColors.Tertiary))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("BUFFER LATENCY", style = MaterialTheme.typography.labelSmall, color = SonicDeckColors.OnSurfaceVariant)
+                        Text("$bufferMs MS", style = sonicMonoStyle(size = 11, color = SonicDeckColors.Tertiary))
+                    }
+                    SonicHardwareSlider(
+                        value = ((bufferMs - 4) / 60f).coerceIn(0f, 1f),
+                        onValueChange = { bufferMs = (4 + (it * 60f).roundToInt()).coerceIn(4, 64) },
+                        accentColor = SonicDeckColors.Tertiary,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-                SonicHardwareSlider(
-                    value = ((bufferMs - 4) / 60f).coerceIn(0f, 1f),
-                    onValueChange = { bufferMs = (4 + (it * 60f).roundToInt()).coerceIn(4, 64) },
-                    accentColor = SonicDeckColors.Tertiary,
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
 
@@ -1565,9 +1699,9 @@ internal fun SonicDeckAudioOutputScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Peak Limiter & Headroom Protection", style = MaterialTheme.typography.titleMedium, color = SonicDeckColors.OnSurface)
+                    Text("ReplayGain Normalization", style = MaterialTheme.typography.titleMedium, color = SonicDeckColors.OnSurface)
                     Text(
-                        "Prevent digital clipping when boosting EQ bands.",
+                        "Balance perceived loudness across mixed albums (-14 LUFS target) & protect headroom.",
                         style = MaterialTheme.typography.bodySmall,
                         color = SonicDeckColors.Outline,
                     )

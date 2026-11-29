@@ -48,6 +48,7 @@ internal class DesktopWindowActions(
     val minimize: () -> Unit,
     val toggleMaximize: () -> Unit,
     val close: () -> Unit,
+    val setMiniMode: ((mini: Boolean, shaded: Boolean) -> Unit)? = null,
 )
 
 internal val LocalDesktopWindowActions = staticCompositionLocalOf<DesktopWindowActions?> { null }

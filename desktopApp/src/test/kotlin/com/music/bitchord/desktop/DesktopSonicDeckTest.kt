@@ -50,4 +50,35 @@ class DesktopSonicDeckTest {
         assertEquals("Warm Vinyl", sonicPresetLabel(EqualizerPreset.SMALL_SPEAKERS))
         assertEquals("Flat", sonicPresetLabel(EqualizerPreset.FLAT))
     }
+
+    @Test
+    fun sonicDeckWorkstationTabsAndWindowMiniModeCallbacksMatchStitchSpec() {
+        val scheme = desktopColorScheme()
+        assertEquals(SonicDeckColors.Background, scheme.background)
+        assertEquals(SonicDeckColors.PrimaryContainer, scheme.primaryContainer)
+        assertEquals(SonicDeckColors.Tertiary, scheme.tertiary)
+
+        assertEquals(
+            listOf("All", "Lossless", "YouTube Music", "Local"),
+            SonicCatalogSourceFilter.entries.map { it.label },
+        )
+        assertEquals(
+            listOf("All Files", "Offline Cache", "Local Disk"),
+            SonicStorageFilter.entries.map { it.label },
+        )
+        assertEquals(
+            listOf("All History", "Lossless", "YouTube Music"),
+            SonicHistoryFilter.entries.map { it.label },
+        )
+
+        var recordedMini: Pair<Boolean, Boolean>? = null
+        val actions = DesktopWindowActions(
+            minimize = {},
+            toggleMaximize = {},
+            close = {},
+            setMiniMode = { mini, shaded -> recordedMini = mini to shaded },
+        )
+        actions.setMiniMode?.invoke(true, true)
+        assertEquals(true to true, recordedMini)
+    }
 }
